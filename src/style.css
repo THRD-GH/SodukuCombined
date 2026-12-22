@@ -380,9 +380,15 @@ body {
 }
 
 /* The four tools at the end of the main page's bar: theme, stats, help and
-   settings. Kakuro's bar, in this game's pixels: 28px squares, exactly the
-   room the three-line button took, so the bar is not a pixel taller than it
-   was with one button on it. Kakuro's own are bigger because its bar is. */
+   settings. 34px squares, as killer and solduku have them, so the four games
+   carry the same bar. This one was tighter than theirs, so the menu's bar
+   gives up three pixels of padding below to keep the page exactly as tall as
+   it was; the bars inside a puzzle and over the stats keep their own. */
+.screen.menu > .titlebar {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
 .titlebar-actions {
   margin-left: auto;
   display: flex;
@@ -390,8 +396,8 @@ body {
 }
 
 .icon-button {
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -406,8 +412,8 @@ body {
 /* Drawn rather than typed, for the same reason the keypad's are: as characters
    the cog and the moon came out as coloured emoji on some phones. */
 .icon-button svg {
-  width: 17px;
-  height: 17px;
+  width: 19px;
+  height: 19px;
   display: block;
 }
 
@@ -1806,6 +1812,13 @@ body.has-bg .screen {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 700;
+}
+
+/* In high contrast the accent is a pale blue on the deep blue these buttons
+   are lit with, which comes to 2.2 to 1 and is not readable. White on that
+   blue is 5.2 to 1. Killer's fix, so all four games answer the same. */
+:root[data-theme='contrast'] .setting.stacked .tabs .btn.on {
+  color: var(--text);
 }
 
 /* The three guides, above the first heading in Help. */
