@@ -61,6 +61,9 @@ const SQUEEZED = '1z';
  */
 const MAX_LINK = 200_000;
 
+/** How long the new address is given to answer before we carry on without it. */
+const RING_TIME = 4_000;
+
 function toBase64(bytes: Uint8Array): string {
   let binary = '';
   // In chunks: the argument list of one call is not a place for a whole save.
@@ -182,7 +185,15 @@ function onwardLink(to: string, payload: string): string {
  */
 async function answers(to: string): Promise<boolean> {
   try {
-    const reply = await fetch(to, { method: 'HEAD', cache: 'no-store' });
+    const reply = await fetch(to, {
+      method: 'HEAD',
+      cache: 'no-store',
+      // Bounded, because the game waits on this answer before it opens. A
+      // network that refuses outright fails at once, but one that accepts the
+      // connection and then says nothing, as a hotel portal does, would
+      // otherwise hold the game shut for as long as it felt like.
+      signal: AbortSignal.timeout(RING_TIME),
+    });
     return reply.ok;
   } catch {
     return false;
@@ -215,9 +226,11 @@ export async function takeDelivery(plan: Relocation): Promise<boolean> {
  * Leave for the new address, games and all, if this is the old one.
  *
  * `location.replace`, not an assignment: the old address should not sit in
- * the history for Back to bounce off. The page is left standing until the new
- * address answers, so that an installed app opened offline is the game rather
- * than a blank wait.
+ * the history for Back to bounce off. That only holds if the game has not
+ * pushed a history entry of its own first, which it does the moment it opens
+ * a puzzle, so this has to be settled before the game is built rather than
+ * alongside it. The wait is bounded, and an address that cannot be reached
+ * leaves the game to open where it stands.
  */
 export async function leaveIfOldAddress(plan: Relocation): Promise<Outcome> {
   if (window.location.hostname !== plan.from) return 'stayed';

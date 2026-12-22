@@ -363,13 +363,20 @@ async function boot(): Promise<void> {
   // the menu would otherwise be drawn from what was here without them.
   await takeDelivery(MOVED);
 
+  /*
+   * And then, if this is the old address, on to the new one — settled before
+   * the game is built rather than after it. The game pushes a history entry of
+   * its own the moment it opens a puzzle from ?p=, and a replace after that
+   * would replace that entry instead of the one the player arrived on, leaving
+   * the old address in the history for Back to land on and be sent forward
+   * from again. On any other host this answers at once, so nothing waits; on
+   * the old address the wait is bounded and an address that cannot be reached
+   * leaves the game to open as usual.
+   */
+  if ((await leaveIfOldAddress(MOVED)) === 'leaving') return;
+
   new App(host);
   if (delivered !== '') toast(delivered);
-
-  // And then, if this is the old address, on to the new one. The game is left
-  // standing while the new address is asked, so that an installed app opened
-  // offline is a playable game rather than a blank wait.
-  void leaveIfOldAddress(MOVED);
 }
 
 void boot();

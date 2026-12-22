@@ -7,6 +7,8 @@ const KEY = {
   settings: 'sv:v1:settings',
   history: 'sv:v1:history',
   cache: 'sv:v1:cache',
+  /** The newest `savedAt` ever taken in from a link. See `mergeBackup`. */
+  carried: 'sv:v1:carried',
 } as const;
 
 /** How many puzzles each variant/level pool offers. Generation is unlimited;
@@ -536,13 +538,31 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
   }
   if (improved > 0) write(KEY.history, history);
 
+  /*
+   * A parked game that has already been taken in once must not come back.
+   * Finishing a game here clears its save, and so does discarding one, so by
+   * the next visit to the old address there is nothing of ours left for its
+   * stale copy to lose to, and it would be written again: a puzzle finished
+   * here would reappear under Resume, every single time a copy still
+   * installed at the old address was opened. So the newest `savedAt` ever
+   * seen in a link is remembered, and anything no newer than that has had
+   * its turn. A game genuinely played on at the old address is saved later
+   * than the mark, so it still arrives.
+   */
+  const mark = read<number>(KEY.carried, 0);
   let brought = 0;
   for (const game of theirSaves) {
+    const at = game.savedAt ?? 0;
+    if (mark > 0 && at <= mark) continue;
     const mine = loadSaveFor(game.id);
-    if (mine !== null && (mine.savedAt ?? 0) >= (game.savedAt ?? 0)) continue;
+    if (mine !== null && (mine.savedAt ?? 0) >= at) continue;
     write(saveKeyFor(game.id), game);
     brought += 1;
   }
+  // Everything in this link has now had its turn, taken or not: one that lost
+  // to a newer copy here must not win later by that copy being cleared.
+  const seen = theirSaves.reduce((top, game) => Math.max(top, game.savedAt ?? 0), mark);
+  if (seen > mark) write(KEY.carried, seen);
 
   // The newest are kept, from whichever address they came.
   const keys = saveKeys();
