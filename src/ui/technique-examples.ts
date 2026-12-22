@@ -70,7 +70,7 @@ const EXAMPLES: Record<string, Example> = {
     ],
   },
   'locked candidates': {
-    caption: 'In the box, 5 fits only in row 1 — so 5 leaves the rest of row 1.',
+    caption: 'In the box, 5 fits only in row 1, so 5 leaves the rest of row 1.',
     cells: [
       { r: 1, c: 1, cands: [2], hit: [5], role: 'key' },
       { r: 1, c: 2, cands: [7], hit: [5], role: 'key' },
@@ -96,7 +96,7 @@ const EXAMPLES: Record<string, Example> = {
     ],
   },
   'hidden subset': {
-    caption: 'In column 5, digits 2 and 6 fit only in two cells — nothing else stays there.',
+    caption: 'In column 5, digits 2 and 6 fit only in two cells, so nothing else stays there.',
     cells: [
       { r: 2, c: 5, hit: [2, 6], strike: [4], role: 'key' },
       { r: 7, c: 5, hit: [2, 6], strike: [9], role: 'key' },
@@ -120,7 +120,7 @@ const EXAMPLES: Record<string, Example> = {
     ],
   },
   'hidden quad': {
-    caption: 'In column 4, digits {2,5,7,8} fit only in four cells — their other candidates go.',
+    caption: 'In column 4, digits {2,5,7,8} fit only in four cells, so their other candidates go.',
     cells: [
       { r: 1, c: 4, hit: [2, 5], strike: [3], role: 'key' },
       { r: 3, c: 4, hit: [5, 7], role: 'key' },
@@ -132,7 +132,7 @@ const EXAMPLES: Record<string, Example> = {
     ],
   },
   'x-wing': {
-    caption: 'Digit 6 sits in the same two columns of rows 2 and 7 — it leaves those columns elsewhere.',
+    caption: 'Digit 6 sits in the same two columns of rows 2 and 7, so it leaves those columns elsewhere.',
     cells: [
       { r: 2, c: 3, hit: [6], role: 'key' },
       { r: 2, c: 8, hit: [6], role: 'key' },
@@ -196,7 +196,7 @@ const EXAMPLES: Record<string, Example> = {
     ],
   },
   jellyfish: {
-    caption: 'Digit 2 keeps to the same four columns across four rows — the four-line fish.',
+    caption: 'Digit 2 keeps to the same four columns across four rows: the four-line fish.',
     cells: [
       { r: 1, c: 1, hit: [2], role: 'key' },
       { r: 1, c: 4, hit: [2], role: 'key' },

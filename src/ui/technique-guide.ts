@@ -53,7 +53,7 @@ export function openTechniqueGuide(): void {
 
       const intro = current === 0 || pages[current - 1].difficulty !== t.difficulty;
       progress.textContent =
-        `${current + 1} of ${pages.length}` + (intro ? ` — ${LEVEL_LEADS[level]}` : '');
+        `${current + 1} of ${pages.length}` + (intro ? ` · ${LEVEL_LEADS[level]}` : '');
 
       back.disabled = current === 0;
       next.textContent = current === pages.length - 1 ? 'Done' : 'Next';

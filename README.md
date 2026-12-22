@@ -72,12 +72,12 @@ display as pencil marks. That single idea explains the whole keypad.
 | Gesture | Effect |
 | --- | --- |
 | Tap a keypad digit | Toggle that digit in the selected cell |
-| Long-click / double-click a digit | Force it in as the answer, tidying peer candidates |
-| Long-click CLEAR | Empty the cell |
-| Long-click any cell | Pause |
+| Hold a digit, or double-tap it | Force it in as the answer, tidying peer candidates |
+| Hold CLEAR, or double-tap it | Empty the cell |
+| Hold any cell | Empty it |
 
-Keyboard: arrows move, 1–9 enter, Shift+digit forces, Z undo, H hint, C check,
-M fills marks, Escape pauses.
+Keyboard: arrows move, 1 to 9 enter, Shift+digit forces, Z undo, Y redo, H hint,
+C check, M fills marks, Escape pauses.
 
 ## Engine smoke test
 

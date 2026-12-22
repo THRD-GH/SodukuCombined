@@ -1,7 +1,7 @@
 {
   "name": "Sudoku Variants",
   "short_name": "Sudoku",
-  "description": "Sudoku with freely mixable variants - X, Jigsaw, Hyper and Colour - six levels and offline play.",
+  "description": "Sudoku with freely mixable variants: X, Jigsaw, Hyper and Colour. Six levels and offline play.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

@@ -77,11 +77,11 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   const optionCol = el('div', { class: 'voptions', role: 'group', 'aria-label': 'Game type' });
 
   const describe: Record<keyof Variants, string> = {
-    x: 'both main diagonals hold 1-9',
-    percent: 'the % shape: the anti-diagonal and two windows hold 1-9',
+    x: 'both main diagonals hold 1 to 9',
+    percent: 'the % shape, with the anti-diagonal and two windows holding 1 to 9',
     jigsaw: 'irregular regions replace the boxes',
-    hyper: 'four extra windows hold 1-9',
-    colour: 'nine colour groups hold 1-9',
+    hyper: 'four extra windows hold 1 to 9',
+    colour: 'nine colour groups hold 1 to 9',
   };
 
   const isStandard = (): boolean => Object.values(ctx.settings.variants).every((on) => !on);
@@ -125,7 +125,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
     const knob = el('span', { class: 'switch', 'aria-hidden': 'true' });
     const btn = el(
       'button',
-      { class: 'vopt', role: 'switch', title, 'aria-label': `${label} — ${title}` },
+      { class: 'vopt', role: 'switch', title, 'aria-label': `${label}: ${title}` },
       el('span', {}, label),
       knob,
     );
@@ -142,7 +142,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   };
 
   optionCol.append(
-    option('Standard', 'plain sudoku — clears the other options', isStandard, () => {
+    option('Standard', 'plain sudoku, which clears the other options', isStandard, () => {
       ctx.settings.variants = { ...NO_VARIANTS };
     }),
   );
@@ -346,7 +346,7 @@ export function openPicker(ctx: AppContext, variants: Variants, level: Level): v
         return;
       }
       if (!available.has(n)) {
-        toast(`${formatPuzzleId({ variants, level, number: n })} has been played — release it in Stats`);
+        toast(`${formatPuzzleId({ variants, level, number: n })} has been played: release it in Stats`);
         return;
       }
       play(n);
@@ -363,7 +363,7 @@ export function openPicker(ctx: AppContext, variants: Variants, level: Level): v
     return el(
       'div',
       { class: 'panel' },
-      el('h2', {}, `${variantLabel(variants)} · ${LEVEL_NAMES[level]} — ${LEVEL_RANKS[level]}`),
+      el('h2', {}, `${variantLabel(variants)} · ${LEVEL_NAMES[level]} · ${LEVEL_RANKS[level]}`),
       el('div', { class: 'picker-jump' }, el('label', {}, 'Go to'), jump, go),
       tabs,
       summary,

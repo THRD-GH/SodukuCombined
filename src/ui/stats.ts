@@ -99,7 +99,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
     const games = unfinishedGames(ctx.history).sort((a, b) => touchedAt(b) - touchedAt(a));
     unfinishedSummary.textContent =
       games.length === 0
-        ? 'No unfinished games — every puzzle you have opened is solved.'
+        ? 'No unfinished games. Every puzzle you have opened is solved.'
         : `${games.length} unfinished ${games.length === 1 ? 'game' : 'games'}. Hold one to pick it up.`;
 
     clear(unfinishedRows);
@@ -198,7 +198,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
     const size = ctx.poolSize;
     const stat = levelStats(ctx.history, variants, level, size);
     summary.textContent =
-      `${LEVEL_NAMES[level]} · ${variantLabel(variants)} — ` +
+      `${LEVEL_NAMES[level]} · ${variantLabel(variants)}: ` +
       `${stat.played} of ${size} played, ${stat.finished} finished` +
       (stat.averageMs === null ? '' : `, average ${formatTime(stat.averageMs)}`);
 
@@ -228,7 +228,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
 
       bindTap(row, {
         onTap: () =>
-          toast(rec.released ? 'Already released — tap the level to play' : 'Hold to release'),
+          toast(rec.released ? 'Already released: tap the level to play' : 'Hold to release'),
         onLong: () => {
           ctx.history = releasePuzzle(ctx.history, id);
           saveHistory(ctx.history);

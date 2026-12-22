@@ -33,7 +33,7 @@ export function openLevelInfo(level: Level): void {
       el('p', { class: 'level-info-lead' }, `${LEVEL_WORDS[level]}. ${LEVEL_LEADS[level]}`),
       list,
       level > 1
-        ? el('p', { class: 'summary' }, 'Each belt can also require every technique introduced below it. The rating reflects the hardest step needed, and every puzzle is solvable by these techniques alone — no guessing.')
+        ? el('p', { class: 'summary' }, 'Each belt can also require every technique introduced below it. The rating reflects the hardest step needed, and every puzzle is solvable by these techniques alone, with no guessing.')
         : null,
       el('div', { class: 'panel-footer' }, done),
     );

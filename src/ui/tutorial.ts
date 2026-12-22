@@ -4,9 +4,9 @@ import { openOverlay } from './overlay.ts';
 const TUTORIAL_KEY = 'sv:v1:tutorial-complete';
 
 const STEPS = [
-  { title: 'Choose a cell', body: 'Tap any square on the board. Everything it can see lights up — its row, column and region, plus any diagonal, window or colour group in play.', demo: 'select' },
+  { title: 'Choose a cell', body: 'Tap any square on the board. Everything it can see lights up: its row, column and region, plus any diagonal, window or colour group in play.', demo: 'select' },
   { title: 'Write candidates', body: 'Tap number keys to toggle small candidate marks. Tap more than one number to keep your possibilities visible.', demo: 'candidates' },
-  { title: 'Commit an answer', body: 'Hold or double-tap a number to enter it as the answer. Related candidates are removed for you.', demo: 'answer' },
+  { title: 'Commit an answer', body: 'Hold a digit, or double-tap it, to make it the answer. Related candidates are removed for you.', demo: 'answer' },
   { title: 'Mix the variants', body: 'On the menu, toggle X, Jigsaw, Hyper and Colour in any combination. Each mix has its own numbered pool of puzzles at every level.', demo: 'variants' },
   { title: 'You are ready', body: 'CLEAR removes marks, Undo takes back a move, and Hint explains a solving step. The full guide is behind the ? on the bar.', demo: 'ready' },
 ] as const;
@@ -36,7 +36,7 @@ function buildDemo(kind: Demo): HTMLElement {
     for (const [name, on] of [['X', true], ['Jigsaw', true], ['Hyper', false], ['Colour', false]] as const) {
       chips.append(el('span', { class: on ? 'tutorial-chip-on' : '' }, name));
     }
-    return el('div', { class: 'tutorial-picture' }, chips, el('span', { class: 'tutorial-caption' }, 'X · Jigsaw Sudoku — one pool of puzzles'));
+    return el('div', { class: 'tutorial-picture' }, chips, el('span', { class: 'tutorial-caption' }, 'X · Jigsaw Sudoku: one pool of puzzles'));
   }
   return el('div', { class: 'tutorial-picture tutorial-ready' }, ...['CLEAR', '↶ Undo', '? Hint'].map((label) => el('span', {}, label)));
 }

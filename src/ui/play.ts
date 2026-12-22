@@ -255,7 +255,7 @@ export class PlayScreen {
   // ------------------------------------------------------------------ input
 
   private nag(what: string): void {
-    toast(`${what} is set to long-click — hold the button`);
+    toast(`Hold ${what} to use it.`);
   }
 
   /** Long-press on the board: select the cell and empty it. */
@@ -369,7 +369,7 @@ export class PlayScreen {
 
   private tapClear(): void {
     if (this.ctx.settings.clearNeedsLongClick) {
-      toast('Hold (or double-click) CLEAR to empty a cell');
+      toast('Hold CLEAR, or double-tap it, to empty a cell');
       return;
     }
     this.doClear();
@@ -397,7 +397,7 @@ export class PlayScreen {
   /** Offer to wind the board back to before the first wrong entry. */
   private offerRewind(title: string): void {
     if (!this.game.canUndo()) {
-      toast(`${title} — no history to wind back`);
+      toast(`${title}: no history to wind back`);
       return;
     }
     openOverlay((close) => {
@@ -450,7 +450,7 @@ export class PlayScreen {
         this.game.isSolved()
           ? 'Solved'
           : wrong > 0
-            ? `No step follows — ${wrong} entr${wrong === 1 ? 'y is' : 'ies are'} wrong. Try Check.`
+            ? `No step follows: ${wrong} entr${wrong === 1 ? 'y is' : 'ies are'} wrong. Try Check.`
             : 'No further step from plain logic here',
       );
       return;
@@ -548,7 +548,7 @@ export class PlayScreen {
   private doFillCandidates(): void {
     const filled = this.game.fillAllCandidates();
     if (filled === -1) {
-      toast('The grid contradicts itself — an entry must be wrong. Try Check.');
+      toast('The grid contradicts itself, so an entry must be wrong. Try Check.');
       return;
     }
     toast(filled > 0 ? `Pencilled ${filled} cells` : 'Candidates already up to date');
@@ -678,7 +678,7 @@ export class PlayScreen {
     return el(
       'p',
       { class: 'summary techniques' },
-      `Hardest step: ${names.join(' and ')} — needed ${steps} time${steps === 1 ? '' : 's'}, ` +
+      `Hardest step: ${names.join(' and ')}, needed ${steps} time${steps === 1 ? '' : 's'}, ` +
         `out of ${trace.reduce((n, t) => n + t.count, 0)} deductions in all.`,
     );
   }
@@ -765,7 +765,7 @@ export class PlayScreen {
         'div',
         {},
         el('h2', {}, 'PAUSED'),
-        el('p', {}, 'Long-click (or press Escape) to continue'),
+        el('p', {}, 'Hold to continue, or press Escape.'),
       ),
     );
     this.pauseNode = node;

@@ -1808,17 +1808,14 @@ body.has-bg .screen {
   padding: 7px 4px;
 }
 
+/* The fill, the border and the weight mark the chosen button; the text
+   stays the ordinary colour. Accent on the lit fill was a pale blue on a
+   deep blue in high contrast, 2.2 to 1 and unreadable, and it was the
+   palest text on the screen in the other two themes. */
 .setting.stacked .tabs .btn.on {
   border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 700;
-}
-
-/* In high contrast the accent is a pale blue on the deep blue these buttons
-   are lit with, which comes to 2.2 to 1 and is not readable. White on that
-   blue is 5.2 to 1. Killer's fix, so all four games answer the same. */
-:root[data-theme='contrast'] .setting.stacked .tabs .btn.on {
   color: var(--text);
+  font-weight: 700;
 }
 
 /* The three guides, above the first heading in Help. */
