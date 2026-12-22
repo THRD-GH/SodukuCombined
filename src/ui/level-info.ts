@@ -1,7 +1,7 @@
 import { LEVEL_NAMES, LEVEL_RANKS, LEVEL_WORDS } from '../core/generator.ts';
 import { TECHNIQUES } from '../core/techniques.ts';
 import type { Level } from '../core/types.ts';
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 import { belt } from './stars.ts';
 import { describeTechnique } from './explain.ts';

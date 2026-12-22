@@ -12,9 +12,9 @@ import {
   saveHistory,
   saveSettings,
 } from '../game/storage.ts';
-import { keepScreenAwake } from '../game/wakelock.ts';
+import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
-import { clear, el, formatTime } from './dom.ts';
+import { clear, el, formatTime } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { cellName, describeTechnique, explainStep } from './explain.ts';
 import { clockIcon, pencilIcon, undoArrow } from './icons.ts';

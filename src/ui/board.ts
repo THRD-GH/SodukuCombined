@@ -2,7 +2,7 @@ import { CELLS, colOf, maskToDigits, popcount, rowOf } from '../core/grid.ts';
 import { diagonalCells, percentUnits, windowCells } from '../core/geometry.ts';
 import type { Game } from '../game/state.ts';
 import type { Settings } from '../game/storage.ts';
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 

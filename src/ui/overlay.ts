@@ -1,4 +1,4 @@
-import { el } from './dom.ts';
+import { el } from '../kit/dom.ts';
 import { lastPress } from './pointer.ts';
 
 /**

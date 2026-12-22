@@ -1,10 +1,11 @@
+import './kit/updates.css';
 import './style.css';
 import './styles/responsive.css';
 import type { Level, PuzzleId, Variants } from './core/types.ts';
 import { formatPuzzleId, parseVariantCode, variantLabel } from './core/types.ts';
 import { getPuzzle, prefetch } from './game/generate.ts';
-import { registerServiceWorker, setThemeColour } from './game/pwa.ts';
-import { keepScreenAwake } from './game/wakelock.ts';
+import { registerServiceWorker } from './kit/updates.ts';
+import { keepScreenAwake } from './kit/wakelock.ts';
 import { applyBackground } from './game/backgrounds.ts';
 import type { Relocation } from './game/relocate.ts';
 import { leaveIfOldAddress, takeDelivery } from './game/relocate.ts';
@@ -22,7 +23,7 @@ import {
   unplayedNumbers,
 } from './game/storage.ts';
 import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
-import { clear, el } from './ui/dom.ts';
+import { clear, el, setThemeColour } from './kit/dom.ts';
 import { buildMenu } from './ui/menu.ts';
 import { openHelp } from './ui/help.ts';
 import {
@@ -388,16 +389,4 @@ async function boot(): Promise<void> {
 
 void boot();
 
-registerServiceWorker(() => {
-  if (document.querySelector('.update-notice')) return;
-  const reload = el('button', { class: 'btn primary' }, 'Reload');
-  reload.addEventListener('click', () => location.reload());
-  document.body.append(
-    el(
-      'div',
-      { class: 'update-notice', role: 'status' },
-      el('span', {}, 'A new version is ready.'),
-      reload,
-    ),
-  );
-});
+registerServiceWorker({ later: 'btn', reload: 'btn primary' });

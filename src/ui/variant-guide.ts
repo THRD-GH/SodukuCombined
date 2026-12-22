@@ -1,6 +1,6 @@
 import type { Variants } from '../core/types.ts';
 import { NO_VARIANTS } from '../core/types.ts';
-import { clear, el } from './dom.ts';
+import { clear, el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
 import { boardPreview } from './preview.ts';
 

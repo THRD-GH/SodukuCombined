@@ -2197,24 +2197,6 @@ body.has-bg .screen {
   cursor: pointer;
 }
 
-.update-notice {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 80;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 10px 9px 14px;
-  border: 1px solid var(--accent);
-  border-radius: 2px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 4px 4px 0 var(--shadow);
-  font-size: 13px;
-}
-.update-notice .btn { padding: 7px 12px; }
-
 .spinner {
   width: 34px;
   height: 34px;

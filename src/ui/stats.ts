@@ -13,7 +13,7 @@ import {
   totalStats,
   unfinishedGames,
 } from '../game/storage.ts';
-import { clear, el, formatDate, formatTime, timeAgo } from './dom.ts';
+import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { confirmDialog, toast } from './overlay.ts';
 import { binIcon } from './icons.ts';
 import { bindTap } from './pointer.ts';

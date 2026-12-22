@@ -1,12 +1,7 @@
 import { exportBackup, importBackup, saveSettings } from '../game/storage.ts';
-import {
-  BACKGROUND_PRESETS,
-  clearCustomBackground,
-  loadCustomBackground,
-  storeCustomBackground,
-} from '../game/backgrounds.ts';
+import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from '../game/backgrounds.ts';
 import type { InputStyle, KeypadSide, Settings, Theme } from '../game/storage.ts';
-import { clear, el } from './dom.ts';
+import { clear, el } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -156,12 +151,12 @@ function backgroundPicker(ctx: AppContext): HTMLElement {
     const none = thumb('none', 'None', null);
     none.addEventListener('click', () => choose('none'));
     grid.append(none);
-    for (const preset of BACKGROUND_PRESETS) {
+    for (const preset of BACKGROUNDS) {
       const b = thumb(preset.id, preset.name, preset.image);
       b.addEventListener('click', () => choose(preset.id));
       grid.append(b);
     }
-    const custom = loadCustomBackground();
+    const custom = customPhoto();
     const own = thumb('custom', custom === null ? 'Upload…' : 'Your photo', custom);
     own.addEventListener('click', () => (custom === null ? file.click() : choose('custom')));
     grid.append(own);
@@ -171,7 +166,7 @@ function backgroundPicker(ctx: AppContext): HTMLElement {
     const chosen = file.files?.[0];
     file.value = '';
     if (!chosen) return;
-    void storeCustomBackground(chosen)
+    void keepPhoto(chosen)
       .then((ok) => {
         if (!ok) {
           toast('Could not keep that photo — storage is full or private');
@@ -187,7 +182,7 @@ function backgroundPicker(ctx: AppContext): HTMLElement {
   upload.addEventListener('click', () => file.click());
   const remove = el('button', { class: 'btn' }, 'Remove photo');
   remove.addEventListener('click', () => {
-    clearCustomBackground();
+    forgetPhoto();
     if (ctx.settings.background === 'custom') choose('none');
     else draw();
   });

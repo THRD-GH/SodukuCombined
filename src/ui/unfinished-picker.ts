@@ -2,7 +2,7 @@ import { LEVEL_NAMES } from '../core/generator.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
 import { allSaves, clearSaveFor, forgetPuzzle, saveHistory } from '../game/storage.ts';
 import type { AppContext } from './app-context.ts';
-import { clear, el, formatDate, formatTime, timeAgo } from './dom.ts';
+import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { binIcon } from './icons.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 

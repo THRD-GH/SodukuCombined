@@ -4,7 +4,7 @@ import { NO_VARIANTS, VARIANT_NAMES, formatPuzzleId, variantLabel } from '../cor
 import { boardPreview } from './preview.ts';
 import { buildLevelDial } from './dial.ts';
 import { allSaves, levelStats, saveSettings, unplayedNumbers } from '../game/storage.ts';
-import { buildStamp, clear, el, formatTime } from './dom.ts';
+import { buildStamp, clear, el, formatTime } from '../kit/dom.ts';
 import { openOverlay, toast } from './overlay.ts';
 import { bindTap } from './pointer.ts';
 import { belt, pips } from './stars.ts';
