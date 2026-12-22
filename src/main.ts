@@ -6,14 +6,18 @@ import { getPuzzle, prefetch } from './game/generate.ts';
 import { registerServiceWorker, setThemeColour } from './game/pwa.ts';
 import { keepScreenAwake } from './game/wakelock.ts';
 import { applyBackground } from './game/backgrounds.ts';
+import type { Relocation } from './game/relocate.ts';
+import { leaveIfOldAddress, takeDelivery } from './game/relocate.ts';
 import { Game } from './game/state.ts';
 import {
   POOL_SIZE,
   clearPuzzleLink,
+  exportBackup,
   linkedPuzzle,
   loadHistory,
   loadSaveFor,
   loadSettings,
+  mergeBackup,
   saveSettings,
   unplayedNumbers,
 } from './game/storage.ts';
@@ -313,8 +317,62 @@ class App implements AppContext {
   }
 }
 
-const host = document.querySelector<HTMLElement>('#app');
-if (host) new App(host);
+/**
+ * This game grew up at its own GitHub Pages address and lives at dandoku.com
+ * now, so the old address sends players on, carrying whatever they have:
+ * storage is kept per address, so a bare redirect would strand every
+ * unfinished game at an address they could no longer reach. Nothing is
+ * deleted there, and what arrives here is merged rather than imposed, so
+ * arriving a second time with older games cannot undo newer progress.
+ */
+const MOVED: Relocation = {
+  from: 'thrd-gh.github.io',
+  to: 'https://dandoku.com/sudoku/',
+  pack: exportBackup,
+  arrive: (carried) => {
+    delivered = describe(mergeBackup(carried));
+  },
+  onBadLink: (message) => {
+    delivered = message;
+  },
+};
+
+/** Held until the app is built, since a toast needs a page to sit on. */
+let delivered = '';
+
+const plural = (count: number, word: string): string =>
+  `${count} ${word}${count === 1 ? '' : 's'}`;
+
+function describe(brought: { history: number; saves: number; settings: boolean }): string {
+  const { history, saves, settings } = brought;
+  const came = 'over from the old address';
+  if (saves > 0 && history > 0) {
+    return `Brought ${plural(saves, 'unfinished game')} and ${plural(history, 'puzzle')} of history ${came}.`;
+  }
+  if (saves > 0) return `Brought ${plural(saves, 'unfinished game')} ${came}.`;
+  if (history > 0) return `Brought ${plural(history, 'puzzle')} of history ${came}.`;
+  if (settings) return `Your settings came ${came}.`;
+  return '';
+}
+
+async function boot(): Promise<void> {
+  const host = document.querySelector<HTMLElement>('#app');
+  if (host === null) return;
+
+  // Before the app is built, because the app reads storage as it is built and
+  // the menu would otherwise be drawn from what was here without them.
+  await takeDelivery(MOVED);
+
+  new App(host);
+  if (delivered !== '') toast(delivered);
+
+  // And then, if this is the old address, on to the new one. The game is left
+  // standing while the new address is asked, so that an installed app opened
+  // offline is a playable game rather than a blank wait.
+  void leaveIfOldAddress(MOVED);
+}
+
+void boot();
 
 registerServiceWorker(() => {
   if (document.querySelector('.update-notice')) return;

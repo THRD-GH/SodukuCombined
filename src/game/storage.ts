@@ -358,16 +358,8 @@ export function exportBackup(): Backup {
  * written, so a wrong file cannot leave storage half-overwritten.
  */
 export function importBackup(raw: unknown): { history: number; saves: number } {
-  const data = raw as Partial<Backup> | null;
-  if (!data || data.app !== 'sudoku-variants' || typeof data.history !== 'object') {
-    throw new Error('That is not a backup from this game');
-  }
+  const data = asBackup(raw);
   const saves = Array.isArray(data.saves) ? data.saves : [];
-  for (const game of saves) {
-    if (!game?.id || !Array.isArray(game.values) || game.values.length !== 81) {
-      throw new Error('That backup is damaged');
-    }
-  }
 
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.history, data.history);
@@ -480,4 +472,89 @@ export function cachePuzzle(id: PuzzleId, puzzle: Puzzle): void {
   if (keys.length >= CACHE_LIMIT) delete cache[keys[0]];
   cache[formatPuzzleId(id)] = puzzle;
   write(KEY.cache, cache);
+}
+
+/**
+ * The checks `importBackup` has always made, in one place, so that a backup
+ * arriving by either road has to be the same thing to be let in.
+ */
+function asBackup(raw: unknown): Partial<Backup> {
+  const data = raw as Partial<Backup> | null;
+  if (!data || data.app !== 'sudoku-variants' || typeof data.history !== 'object') {
+    throw new Error('That is not a backup from this game');
+  }
+  const saves = Array.isArray(data.saves) ? data.saves : [];
+  for (const game of saves) {
+    if (!game?.id || !Array.isArray(game.values) || game.values.length !== 81) {
+      throw new Error('That backup is damaged');
+    }
+  }
+  return data;
+}
+
+/** Of two records for one puzzle, the one that is further on. */
+function further(mine: PuzzleRecord, theirs: PuzzleRecord): PuzzleRecord {
+  if (mine.finished !== theirs.finished) return mine.finished ? mine : theirs;
+  if (mine.bestMs === undefined) return theirs.bestMs === undefined ? mine : theirs;
+  if (theirs.bestMs === undefined) return mine;
+  return theirs.bestMs < mine.bestMs ? theirs : mine;
+}
+
+/**
+ * Take a backup in beside what is already here, keeping whichever is further
+ * on, puzzle by puzzle.
+ *
+ * `importBackup` replaces, which is what restoring from a file means: the
+ * player chose that file and that moment. A backup that arrives in a link is
+ * a different matter, because it can arrive again long afterwards, carrying
+ * games from an address that stopped being the newest one the first time it
+ * came. So nothing here is dropped and nothing is overwritten blind. A
+ * finished puzzle outranks an unfinished one, the better time wins between
+ * two finished ones, and a parked game is replaced only by a copy saved later
+ * than it. Settings are taken only by a device that has never saved any of
+ * its own, so that a second arrival cannot undo what was changed here after
+ * the first.
+ */
+export function mergeBackup(raw: unknown): { history: number; saves: number; settings: boolean } {
+  const data = asBackup(raw);
+  const theirHistory = (data.history ?? {}) as History;
+  const theirSaves = (Array.isArray(data.saves) ? data.saves : []) as SavedGame[];
+
+  const history = loadHistory();
+  let improved = 0;
+  for (const [id, theirs] of Object.entries(theirHistory)) {
+    const mine = history[id];
+    if (mine === undefined) {
+      history[id] = theirs;
+      improved += 1;
+      continue;
+    }
+    const winner = further(mine, theirs);
+    const released = mine.released || theirs.released;
+    history[id] = { ...winner, released };
+    if (winner === theirs || released !== mine.released) improved += 1;
+  }
+  if (improved > 0) write(KEY.history, history);
+
+  let brought = 0;
+  for (const game of theirSaves) {
+    const mine = loadSaveFor(game.id);
+    if (mine !== null && (mine.savedAt ?? 0) >= (game.savedAt ?? 0)) continue;
+    write(saveKeyFor(game.id), game);
+    brought += 1;
+  }
+
+  // The newest are kept, from whichever address they came.
+  const keys = saveKeys();
+  if (keys.length > MAX_SAVES) {
+    const byAge = keys
+      .map((key) => ({ key, at: read<SavedGame | null>(key, null)?.savedAt ?? 0 }))
+      .sort((a, b) => a.at - b.at);
+    for (const stale of byAge.slice(0, keys.length - MAX_SAVES)) localStorage.removeItem(stale.key);
+  }
+
+  const fresh = localStorage.getItem(KEY.settings) === null;
+  if (fresh && data.settings) write(KEY.settings, { ...DEFAULT_SETTINGS, ...data.settings });
+
+  return { history: improved, saves: brought, settings: fresh && Boolean(data.settings) };
 }

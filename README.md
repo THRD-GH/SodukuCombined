@@ -37,6 +37,22 @@ from the start.
 precache list always matches the hashed filenames. `npm run icons` redraws the
 app icons.
 
+## Where the game lives
+
+The game is served from dandoku.com/sudoku/ and from its own GitHub Pages
+address, which it grew up at. The old address redirects to the new one, and
+because a browser keeps saved games per address, a bare redirect would strand
+every unfinished game at an address nobody could reach again. So the games
+travel in the link: the old copy packs what it holds into the fragment, the new
+one merges it in and empties the link. Nothing is deleted at the old address,
+and merging keeps whichever copy of a puzzle is further on, so arriving a
+second time with older games cannot undo newer progress.
+
+`src/game/relocate.ts` is written to be lifted into the other DanDoku games,
+which face the same move: it imports nothing from the app around it and is
+given the host to leave, the address to go to, and a pair of functions that
+hand over and take delivery of the games.
+
 ## Controls
 
 The cell holds a *set* of digits: one digit displays as an answer, two or more
