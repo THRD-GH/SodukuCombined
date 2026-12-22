@@ -601,6 +601,12 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
     if (mark > 0 && at <= mark) continue;
     const mine = loadSaveFor(game.id);
     if (mine !== null && (mine.savedAt ?? 0) >= at) continue;
+    // And for anyone who moved before that mark was kept, or who finished the
+    // puzzle here before the first link ever arrived: there is no save of ours
+    // left to lose to, so the record has to speak for it. A puzzle finished
+    // here does not come back half-done unless it was played on since.
+    const record = history[formatPuzzleId(game.id)];
+    if (mine === null && record?.finished && at <= (record.bestAt ?? 0)) continue;
     write(saveKeyFor(game.id), game);
     brought += 1;
   }

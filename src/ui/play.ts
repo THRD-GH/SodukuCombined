@@ -557,6 +557,10 @@ export class PlayScreen {
   }
 
   private doUndo(): void {
+    // A solved puzzle is done with. Winding it back would clear `completed`,
+    // which puts the save back and offers the puzzle under Resume while the
+    // history still has it finished.
+    if (this.game.completed) return;
     if (!this.game.undo()) {
       toast('Nothing to undo');
       return;
@@ -568,6 +572,7 @@ export class PlayScreen {
   }
 
   private doRedo(): void {
+    if (this.game.completed) return;
     if (!this.game.redo()) {
       toast('Nothing to redo');
       return;
@@ -682,19 +687,37 @@ export class PlayScreen {
     if (this.saveTimer !== undefined) return;
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = undefined;
-      if (this.game.completed) return;
-      saveGame({
-        id: this.game.id,
-        puzzle: this.game.puzzle,
-        values: this.game.values,
-        pencils: this.game.pencils,
-        elapsedMs: this.game.elapsedMs,
-        hints: this.game.hints,
-        checks: this.game.checks,
-        // Undo and redo travel with the save; only finishing throws them away.
-        ...this.game.exportHistory(),
-      });
+      this.writeSave();
     }, 400);
+  }
+
+  /**
+   * Write a waiting save now. The page can go without warning — a phone
+   * reclaiming a backgrounded app, the reload offered when a new version
+   * lands, a closed tab — and the last move must not be sitting in a timer
+   * when it does.
+   */
+  flushSave(): void {
+    if (this.saveTimer === undefined) return;
+    clearTimeout(this.saveTimer);
+    this.saveTimer = undefined;
+    this.writeSave();
+  }
+
+  private writeSave(): void {
+    // A finished puzzle keeps no save; the win cleared it deliberately.
+    if (this.game.completed) return;
+    saveGame({
+      id: this.game.id,
+      puzzle: this.game.puzzle,
+      values: this.game.values,
+      pencils: this.game.pencils,
+      elapsedMs: this.game.elapsedMs,
+      hints: this.game.hints,
+      checks: this.game.checks,
+      // Undo and redo travel with the save; only finishing throws them away.
+      ...this.game.exportHistory(),
+    });
   }
 
   start(): void {
@@ -766,6 +789,8 @@ export class PlayScreen {
   destroy(): void {
     this.stop();
     this.pauseNode?.remove();
+    // Leaving the screen is as final as closing the page, for this game.
+    this.flushSave();
   }
 
   // ---------------------------------------------------------------- rendering
@@ -786,8 +811,10 @@ export class PlayScreen {
   render(): void {
     this.board.render();
     this.updateTimer();
-    this.undoBtn.disabled = !this.game.canUndo();
-    this.redoBtn.disabled = !this.game.canRedo();
+    // Dead once the puzzle is solved, and shown to be: the guards in doUndo
+    // and doRedo would otherwise leave two buttons that answer to nothing.
+    this.undoBtn.disabled = this.game.completed || !this.game.canUndo();
+    this.redoBtn.disabled = this.game.completed || !this.game.canRedo();
 
     // The NOTES switch belongs to the classic style; gestures never see it.
     this.notesBtn.hidden = !this.classic;

@@ -65,6 +65,13 @@ class App implements AppContext {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.play?.pause();
     });
+    /*
+     * The page can go without warning — a phone reclaiming a backgrounded
+     * app, the reload offered when a new version lands, a tab closed
+     * mid-puzzle — and the last move must not be sitting in a save timer
+     * when it does. `pagehide` is the one event a phone reliably sends.
+     */
+    window.addEventListener('pagehide', () => this.play?.flushSave());
 
     /*
      * ?v=S / ?v=XJ preselects a variant mix — it is how the dandoku.com
