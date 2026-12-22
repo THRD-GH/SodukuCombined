@@ -346,7 +346,7 @@ export function openPicker(ctx: AppContext, variants: Variants, level: Level): v
         return;
       }
       if (!available.has(n)) {
-        toast(`${formatPuzzleId({ variants, level, number: n })} has been played: release it in Stats`);
+        toast(`${formatPuzzleId({ variants, level, number: n })} has been played. Release it in Stats.`);
         return;
       }
       play(n);

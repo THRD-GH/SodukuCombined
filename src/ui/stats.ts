@@ -228,7 +228,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
 
       bindTap(row, {
         onTap: () =>
-          toast(rec.released ? 'Already released: tap the level to play' : 'Hold to release'),
+          toast(rec.released ? 'Already released. Tap the level to play.' : 'Hold to release'),
         onLong: () => {
           ctx.history = releasePuzzle(ctx.history, id);
           saveHistory(ctx.history);

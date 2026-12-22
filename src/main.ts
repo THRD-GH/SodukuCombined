@@ -274,7 +274,7 @@ class App implements AppContext {
   playRandom(variants: Variants, level: Level): void {
     const pool = unplayedNumbers(this.history, variants, level, this.poolSize);
     if (pool.length === 0) {
-      toast('Every puzzle in this pool has been played: release some in Stats');
+      toast('Every puzzle in this pool has been played. Release some in Stats.');
       return;
     }
     const number = pool[Math.floor(Math.random() * pool.length)];
