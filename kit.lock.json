@@ -8,6 +8,7 @@
     "build/stamp.ts": "6c1616c474874eed6c19b728a594a216667649477b58fcfc92608690b3efffca",
     "web/backgrounds.ts": "7bd148edd2085c220524262b1b7acc85f5ce092fc9ab4c6d57a139ffd015faef",
     "web/dom.ts": "b5127a2aa9d83002a1bf6b5929df4f7219e10b455a80f1c1488e2ae02ab2cc52",
+    "web/fireworks.ts": "8faad24bb439445665cd5c6a5f2236ae9575684b1f61c0b1a13cd940126c9343",
     "web/updates.css": "0355e13ef33415b3c19b11492f0730febbc515b57bed21f110dbdb3357b0acad",
     "web/updates.ts": "2f91cfb2eccbf2195f967a4181cbb4fd23ead1fa4619c05283baa8ae26626c86",
     "web/wakelock.ts": "0bac55fa38c9086a1e2febebcfac9ffbfcd606252402addd48e8b1da15852b46"

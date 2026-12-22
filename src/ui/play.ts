@@ -12,6 +12,7 @@ import {
   saveHistory,
   saveSettings,
 } from '../game/storage.ts';
+import { fireworks } from '../kit/fireworks.ts';
 import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
 import { clear, el, formatTime } from '../kit/dom.ts';
@@ -41,6 +42,9 @@ export class PlayScreen {
   private undoPair = el('div', { class: 'undo-pair' });
   private titlebar = el('div', { class: 'titlebar with-clock' });
   private pauseBtn = el('button', { class: 'pause-btn', 'aria-label': 'Pause', title: 'Pause' });
+
+  /** Stops a show still going when the panel or the whole screen goes. */
+  private stopFireworks: (() => void) | null = null;
 
   /** Classic input style only: whether a tap writes a note or the answer. */
   private notesMode = false;
@@ -621,6 +625,7 @@ export class PlayScreen {
     clearSaveFor(this.game.id);
     this.render();
 
+    let panel: HTMLElement | null = null;
     openOverlay((close) => {
       const again = el('button', { class: 'btn primary' }, 'Next puzzle');
       again.addEventListener('click', () => {
@@ -632,7 +637,7 @@ export class PlayScreen {
         close();
         this.ctx.goMenu();
       });
-      return el(
+      panel = el(
         'div',
         { class: 'panel won' },
         el('h2', {}, `${variantLabel(this.game.puzzle.variants)} ${formatPuzzleId(this.game.id)} solved`),
@@ -650,12 +655,26 @@ export class PlayScreen {
       // Low on the screen and over a clear backdrop: the grid you have just
       // finished is worth a look, and dimming it to announce that you finished
       // it hides the one thing you want to see.
+      return panel;
     }, {
       overlayClass: 'bottom-sheet undimmed',
       // Whichever way it went — a button, the backdrop, the back gesture — the
       // reading is over. A puzzle started from here takes the lock back.
-      onClosed: () => keepScreenAwake(false),
+      onClosed: () => {
+        keepScreenAwake(false);
+        this.stopFireworks?.();
+        this.stopFireworks = null;
+      },
     });
+
+    /*
+     * The show stands on the Solved panel: the dojo along its top edge, the
+     * fireworks above it over the board you have just finished. Only ever here,
+     * where a puzzle has just been solved — opening a solved one again goes
+     * nowhere near this. A device that asks for less motion gets none, which
+     * the kit's own file sees to.
+     */
+    if (panel) this.stopFireworks = fireworks({ above: panel });
   }
 
   /**
@@ -787,6 +806,8 @@ export class PlayScreen {
   }
 
   destroy(): void {
+    this.stopFireworks?.();
+    this.stopFireworks = null;
     this.stop();
     this.pauseNode?.remove();
     // Leaving the screen is as final as closing the page, for this game.
