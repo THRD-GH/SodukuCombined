@@ -37,6 +37,17 @@ from the start.
 precache list always matches the hashed filenames. `npm run icons` redraws the
 app icons.
 
+### Shared code: `tools/kit/`
+
+The service worker and the build stamp come from
+[dandoku-kit](https://github.com/THRD-GH/dandoku-kit), which all four DanDoku
+games share. **Do not edit anything in `tools/kit/`**: every build starts with
+`node tools/kit/kit.ts check`, which compares those files against the hashes in
+`kit.lock.json` and stops the build if one has been touched. Change the kit in
+its own repo, release a version, then take it here with
+`node tools/kit/kit.ts take v2`. Anything this game needs that the kit does not
+do belongs in a file of its own, outside `tools/kit/`.
+
 ## Where the game lives
 
 The game is served from dandoku.com/sudoku/ and from its own GitHub Pages

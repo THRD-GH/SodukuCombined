@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node tools/build-sw.ts",
+    "build": "node tools/kit/kit.ts check && tsc --noEmit && vite build && node tools/build-sw.ts",
     "icons": "node tools/make-icons.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"

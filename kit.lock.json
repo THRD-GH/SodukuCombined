@@ -1,0 +1,10 @@
+{
+  "kit": "https://github.com/THRD-GH/dandoku-kit",
+  "version": "v1",
+  "commit": "47a08c6e576264358ed581d3711e5f168723ae18",
+  "files": {
+    "build/kit.ts": "a98bd5d5ac3851aa16d10cf6fd9d298ff88f9b8e51154c7ea780dca143cbd1bd",
+    "build/service-worker.ts": "4e178b7ae9a6e27d0a24346bff23ab454a6f0149c745358199485fd337c787ba",
+    "build/stamp.ts": "6c1616c474874eed6c19b728a594a216667649477b58fcfc92608690b3efffca"
+  }
+}
