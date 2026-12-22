@@ -157,7 +157,31 @@ export const loadSettings = (): Settings => {
 };
 export const saveSettings = (s: Settings): void => write(KEY.settings, s);
 
-export const loadHistory = (): History => read<History>(KEY.history, {});
+/** A value that can be read as a history record without throwing. */
+const isRecord = (value: unknown): value is PuzzleRecord =>
+  typeof value === 'object' && value !== null;
+
+/**
+ * Only the records the game can actually read.
+ *
+ * A record that is not an object — a null, a number, a line of text — can only
+ * come from a damaged backup or a hand-made link, and `isLocked` reaches
+ * straight for `.released` on whatever it finds. Stored once, that throws on
+ * every later read of the history, which blanks the page on launch and keeps
+ * blanking it. So it is dropped on the way in and again on the way out, which
+ * also heals a copy that took one in before this check existed.
+ */
+function onlyRecords(stored: unknown): History {
+  if (typeof stored !== 'object' || stored === null) return {};
+  const history = stored as History;
+  const bad = Object.keys(history).filter((id) => !isRecord(history[id]));
+  if (bad.length === 0) return history;
+  const clean = { ...history };
+  for (const id of bad) delete clean[id];
+  return clean;
+}
+
+export const loadHistory = (): History => onlyRecords(read<unknown>(KEY.history, {}));
 export const saveHistory = (h: History): void => write(KEY.history, h);
 
 /**
@@ -482,7 +506,7 @@ export function cachePuzzle(id: PuzzleId, puzzle: Puzzle): void {
  */
 function asBackup(raw: unknown): Partial<Backup> {
   const data = raw as Partial<Backup> | null;
-  if (!data || data.app !== 'sudoku-variants' || typeof data.history !== 'object') {
+  if (!data || data.app !== 'sudoku-variants' || !isRecord(data.history)) {
     throw new Error('That is not a backup from this game');
   }
   const saves = Array.isArray(data.saves) ? data.saves : [];
@@ -490,8 +514,24 @@ function asBackup(raw: unknown): Partial<Backup> {
     if (!game?.id || !Array.isArray(game.values) || game.values.length !== 81) {
       throw new Error('That backup is damaged');
     }
+    // An id that cannot be written as a puzzle key cannot be stored or read
+    // back either, and asking it for its variants would throw first, telling
+    // the player nothing but "Cannot read properties of undefined".
+    if (puzzleKey(game.id) === null) throw new Error('That backup is damaged');
   }
-  return data;
+  // Whichever road a backup came by, only readable records go in.
+  return { ...data, history: onlyRecords(data.history) };
+}
+
+/** The storage key for an id, or null if it is not an id this game can write. */
+function puzzleKey(id: PuzzleId): string | null {
+  const candidate = id as Partial<PuzzleId> | null;
+  if (!isRecord(candidate)) return null;
+  if (!isRecord(candidate.variants)) return null;
+  if (typeof candidate.level !== 'number' || typeof candidate.number !== 'number') return null;
+  const key = formatPuzzleId(candidate as PuzzleId);
+  // Round-tripped, so a level or number outside the ladder is caught too.
+  return parsePuzzleId(key) === null ? null : key;
 }
 
 /** Of two records for one puzzle, the one that is further on. */
