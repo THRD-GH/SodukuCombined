@@ -139,10 +139,18 @@ export function openOverlay(
   onOpen?.();
 
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape' && dismissable) {
-      e.stopPropagation();
-      close();
-    }
+    if (e.key !== 'Escape' || !dismissable) return;
+    /*
+     * Only the panel on top answers, and it answers alone.
+     *
+     * Every open panel has one of these listeners on the document itself, and
+     * on one node they all run whatever propagation is stopped — so a guide
+     * opened over Help took one Escape and closed both. The back button has
+     * always closed one panel at a time; this is Escape doing the same.
+     */
+    if (stack[stack.length - 1] !== entry) return;
+    e.stopImmediatePropagation();
+    close();
   };
 
   backdrop.append(build(close));

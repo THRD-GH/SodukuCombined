@@ -20,53 +20,65 @@ const TOGGLES: Toggle[] = [
   {
     key: 'allowSingleCandidates',
     title: 'Allow single candidates',
-    detail:
-      'On, a lone digit you tap in stays a pencil mark. Crossing candidates off until one is left still answers the cell either way.',
+    detail: 'A single digit you tap in stays a pencil mark.',
   },
   {
     key: 'autoRemoveCandidates',
-    title: 'Tidy candidates automatically',
-    detail:
-      'Forcing an answer (long-click or double-click) strikes that digit from everything the cell can see — row, column, region, and any diagonal, window or colour group in play. A plain tap never does.',
+    title: 'Tidy candidates',
+    detail: 'Holding a digit in as the answer removes it from the cells it rules out.',
   },
   {
     key: 'instantCheck',
     title: 'Flag mistakes as you go',
-    detail: 'Marks a wrong entry the moment it is made, instead of waiting for Check.',
-  },
-  {
-    key: 'highlightPeers',
-    title: 'Highlight what the cell sees',
-    detail:
-      'Tints every cell that shares a row, column, region, diagonal, window or colour group with the selected one.',
-  },
-  {
-    key: 'highlightSameDigit',
-    title: 'Highlight matching digits',
-    detail: 'Tints cells holding the same digit.',
-  },
-  {
-    key: 'clearNeedsLongClick',
-    title: 'CLEAR needs a long-click',
-    detail: 'Guards against wiping a cell by accident.',
-  },
-  { key: 'hintNeedsLongClick', title: 'Hint needs a long-click', detail: 'Avoids stray hints.' },
-  { key: 'undoNeedsLongClick', title: 'Undo needs a long-click', detail: 'Avoids stray undos.' },
-  {
-    key: 'keepAwake',
-    title: 'Keep the screen awake',
-    detail: 'Stops the phone dimming and locking while a puzzle is open.',
+    detail: 'Marks a wrong entry at once, without pressing Check.',
   },
   {
     key: 'showTimer',
     title: 'Show the timer',
     detail: 'The clock keeps running either way.',
   },
+  {
+    key: 'keepAwake',
+    title: 'Keep the screen awake',
+    detail: 'While a puzzle is open.',
+  },
 ];
 
+/**
+ * The settings that read as one question with several answers, each its own
+ * switch: three buttons rather than three rows of their own. They were five
+ * rows of small print saying much the same thing, which is what made this
+ * screen longer than a phone.
+ */
+interface Group {
+  title: string;
+  detail: string;
+  buttons: { key: BooleanSetting; label: string }[];
+}
+
+const GROUPS: Record<'holds' | 'highlight', Group> = {
+  holds: {
+    title: 'Needs a hold',
+    detail: 'So a stray tap does nothing.',
+    buttons: [
+      { key: 'clearNeedsLongClick', label: 'Clear' },
+      { key: 'hintNeedsLongClick', label: 'Hint' },
+      { key: 'undoNeedsLongClick', label: 'Undo' },
+    ],
+  },
+  highlight: {
+    title: 'Highlight',
+    detail: 'Tints cells around the one you are on.',
+    buttons: [
+      { key: 'highlightPeers', label: 'What the cell sees' },
+      { key: 'highlightSameDigit', label: 'Same digit' },
+    ],
+  },
+};
+
 const THEMES: { value: Theme; label: string }[] = [
-  { value: 'night', label: 'Night' },
   { value: 'day', label: 'Day' },
+  { value: 'night', label: 'Night' },
   { value: 'contrast', label: 'High contrast' },
 ];
 
@@ -224,21 +236,14 @@ export function openSettings(ctx: AppContext): void {
     const themeRow = stacked(
       'Theme',
       null,
-      picker(
-        THEMES,
-        () => ctx.settings.theme,
-        (theme) => {
-          ctx.settings.theme = theme;
-          // A hand-picked theme outranks any future change of default.
-          ctx.settings.themeChosen = true;
-          saveSettings(ctx.settings);
-          ctx.applyTheme();
-        },
-      ),
+      // Through the app, as the moon on the bar is: it marks the choice as a
+      // choice, remembers which dark theme to come back to, and repaints the
+      // moon sitting on the bar under this panel.
+      picker(THEMES, () => ctx.settings.theme, (theme) => ctx.setTheme(theme)),
     );
     const inputRow = stacked(
       'Input style',
-      'Gestures: a tap toggles candidates, and holding (or double-tapping) a digit writes it in as the answer. Classic: a NOTES switch on the keypad chooses what a tap writes, and holding a digit does the opposite of the switch.',
+      'Gestures: a tap pencils a candidate in, and holding a digit answers the cell. Classic: a NOTES switch on the keypad says which a tap does.',
       picker(
         INPUT_STYLES,
         () => ctx.settings.inputStyle,
@@ -252,12 +257,12 @@ export function openSettings(ctx: AppContext): void {
     );
     const backgroundRow = stacked(
       'Background',
-      'Behind every screen. The patterns are drawn by the game; a photo of your own is shrunk to fit and stays on this device.',
+      'Behind every screen. Your own photo stays on this device.',
       backgroundPicker(ctx),
     );
     const keypadRow = stacked(
       'Keypad side',
-      'Right puts the digits under a right thumb, with the other buttons across from them. Applies in portrait and landscape.',
+      'Right puts the digits under a right thumb.',
       picker(
         KEYPAD_SIDES,
         () => ctx.settings.keypadSide,
@@ -269,23 +274,56 @@ export function openSettings(ctx: AppContext): void {
       ),
     );
 
+    /*
+     * A real button with a switch role, not a clickable box: these rows were
+     * plain divs, which a keyboard could not reach and a screen reader read as
+     * nothing at all. Kakuro's row, so the two games answer alike.
+     */
     const toggleRow = (toggle: Toggle): HTMLElement => {
-      const knob = el('span', { class: `switch ${ctx.settings[toggle.key] ? 'on' : ''}`.trim() });
+      const knob = el('span', { class: 'switch', 'aria-hidden': 'true' });
       const row = el(
-        'div',
-        { class: 'setting' },
+        'button',
+        { class: 'setting', type: 'button', role: 'switch' },
         el('span', { class: 'label' }, toggle.title, el('small', {}, toggle.detail)),
         knob,
       );
+      const paint = (): void => {
+        const on = ctx.settings[toggle.key];
+        knob.classList.toggle('on', on);
+        row.setAttribute('aria-checked', String(on));
+      };
       row.addEventListener('click', () => {
         ctx.settings[toggle.key] = !ctx.settings[toggle.key];
-        knob.classList.toggle('on', ctx.settings[toggle.key]);
         saveSettings(ctx.settings);
+        paint();
         if (toggle.key === 'keepAwake') ctx.applyWakeLock();
         // The board reads settings live, so it just needs a repaint.
         ctx.refreshBoard();
       });
+      paint();
       return row;
+    };
+
+    /** One question, a button for each answer, any number of them on at once. */
+    const groupRow = (group: Group): HTMLElement => {
+      const tabs = el('div', { class: 'tabs' });
+      for (const { key, label } of group.buttons) {
+        const button = el('button', { class: 'btn', type: 'button' }, label);
+        const paint = (): void => {
+          const on = ctx.settings[key];
+          button.classList.toggle('on', on);
+          button.setAttribute('aria-pressed', String(on));
+        };
+        button.addEventListener('click', () => {
+          ctx.settings[key] = !ctx.settings[key];
+          saveSettings(ctx.settings);
+          paint();
+          ctx.refreshBoard();
+        });
+        paint();
+        tabs.append(button);
+      }
+      return stacked(group.title, group.detail, tabs);
     };
     const rows = (keys: BooleanSetting[]): HTMLElement[] =>
       keys.map((key) => {
@@ -294,48 +332,11 @@ export function openSettings(ctx: AppContext): void {
         return toggleRow(toggle);
       });
 
-    const gameRows: HTMLElement[] = [
-      inputRow,
-      ...rows([
-        'allowSingleCandidates',
-        'autoRemoveCandidates',
-        'instantCheck',
-        'clearNeedsLongClick',
-        'hintNeedsLongClick',
-        'undoNeedsLongClick',
-      ]),
-    ];
-    const displayRows: HTMLElement[] = [
-      themeRow,
-      backgroundRow,
-      keypadRow,
-      ...rows(['highlightPeers', 'highlightSameDigit', 'keepAwake', 'showTimer']),
-    ];
-
-    let section: 'game' | 'display' = 'game';
-    const body = el('div', {});
-    const drawBody = (): void => {
-      clear(body);
-      body.append(...(section === 'game' ? gameRows : displayRows));
-    };
-    const sectionTabs = picker(
-      [
-        { value: 'game', label: 'Game' },
-        { value: 'display', label: 'Display' },
-      ],
-      () => section,
-      (value) => {
-        section = value;
-        drawBody();
-      },
-    );
-    drawBody();
-
     /*
      * Everything lives in localStorage, which a browser can clear without
      * warning. A file you keep is the only real protection for a long history.
-     * Below both sections, because losing it inside a tab is how a backup
-     * never gets made.
+     * At the end of Game, where the other DanDoku games keep it: it was under
+     * both tabs here, which is one more thing to read twice.
      */
     const save = el('button', { class: 'btn' }, 'Export data');
     save.addEventListener('click', () => {
@@ -375,6 +376,45 @@ export function openSettings(ctx: AppContext): void {
       ),
     );
 
+    const dataRow = stacked(
+      'Your data',
+      'History, settings and parked games as a file you keep.',
+      el('div', { class: 'tabs' }, save, load, file),
+    );
+
+    const gameRows: HTMLElement[] = [
+      inputRow,
+      ...rows(['allowSingleCandidates', 'autoRemoveCandidates', 'instantCheck']),
+      groupRow(GROUPS.holds),
+      dataRow,
+    ];
+    const displayRows: HTMLElement[] = [
+      themeRow,
+      backgroundRow,
+      keypadRow,
+      groupRow(GROUPS.highlight),
+      ...rows(['showTimer', 'keepAwake']),
+    ];
+
+    let section: 'game' | 'display' = 'game';
+    const body = el('div', {});
+    const drawBody = (): void => {
+      clear(body);
+      body.append(...(section === 'game' ? gameRows : displayRows));
+    };
+    const sectionTabs = picker(
+      [
+        { value: 'game', label: 'Game' },
+        { value: 'display', label: 'Display' },
+      ],
+      () => section,
+      (value) => {
+        section = value;
+        drawBody();
+      },
+    );
+    drawBody();
+
     const done = el('button', { class: 'btn primary' }, 'Done');
     done.addEventListener('click', close);
 
@@ -384,11 +424,6 @@ export function openSettings(ctx: AppContext): void {
       el('h2', {}, 'Settings'),
       el('div', { class: 'section-tabs' }, sectionTabs),
       body,
-      stacked(
-        'Your data',
-        'History, settings and parked games as a file you keep.',
-        el('div', { class: 'tabs' }, save, load, file),
-      ),
       el('div', { class: 'panel-footer' }, done),
     );
   });

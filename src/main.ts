@@ -25,6 +25,7 @@ import {
 import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
 import { clear, el, setThemeColour } from './kit/dom.ts';
 import { buildMenu } from './ui/menu.ts';
+import { paintThemeToggles } from './ui/theme-toggle.ts';
 import { openHelp } from './ui/help.ts';
 import {
   closeTopOverlay,
@@ -183,6 +184,23 @@ class App implements AppContext {
         history.back();
       }
     });
+  }
+
+  /**
+   * The one way the theme changes, whether from the moon on the bar or the
+   * Theme row in Settings. So the dark theme the moon returns to is remembered
+   * however it was chosen, every toggle on screen is repainted even when what
+   * changed it was the panel sitting over it, and the choice is marked as a
+   * choice: without `themeChosen`, `loadSettings` reads a stored theme as
+   * nothing but an old default and hands back Day at the next visit.
+   */
+  setTheme(theme: Theme): void {
+    this.settings.theme = theme;
+    if (theme !== 'day') this.settings.darkTheme = theme;
+    this.settings.themeChosen = true;
+    saveSettings(this.settings);
+    this.applyTheme();
+    paintThemeToggles(this.settings);
   }
 
   applyTheme(): void {

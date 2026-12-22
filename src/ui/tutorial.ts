@@ -8,7 +8,7 @@ const STEPS = [
   { title: 'Write candidates', body: 'Tap number keys to toggle small candidate marks. Tap more than one number to keep your possibilities visible.', demo: 'candidates' },
   { title: 'Commit an answer', body: 'Hold or double-tap a number to enter it as the answer. Related candidates are removed for you.', demo: 'answer' },
   { title: 'Mix the variants', body: 'On the menu, toggle X, Jigsaw, Hyper and Colour in any combination. Each mix has its own numbered pool of puzzles at every level.', demo: 'variants' },
-  { title: 'You are ready', body: 'CLEAR removes marks, Undo takes back a move, and Hint explains a solving step. The full guide is in Menu → Help.', demo: 'ready' },
+  { title: 'You are ready', body: 'CLEAR removes marks, Undo takes back a move, and Hint explains a solving step. The full guide is behind the ? on the bar.', demo: 'ready' },
 ] as const;
 
 type Demo = typeof STEPS[number]['demo'];

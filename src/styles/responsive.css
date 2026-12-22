@@ -3,6 +3,8 @@
   .key { font-size: 18px; padding: 9px 4px; }
   /* Tight bar: the puzzle code stays, the variant name goes. */
   .titlebar .candidates { display: none; }
+  /* The four tools draw closer together, so the name keeps its room. */
+  .titlebar-actions { gap: 5px; }
 }
 
 /*

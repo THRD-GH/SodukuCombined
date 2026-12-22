@@ -1,5 +1,5 @@
 import type { Level, PuzzleId, Variants } from '../core/types.ts';
-import type { History, Settings } from '../game/storage.ts';
+import type { History, Settings, Theme } from '../game/storage.ts';
 
 /** What the screens are allowed to ask of the app shell. */
 export interface AppContext {
@@ -8,6 +8,8 @@ export interface AppContext {
   /** Puzzles per pool the pickers offer. Generation itself is unlimited. */
   poolSize: number;
   applyTheme(): void;
+  /** The one way the theme changes, from the moon on the bar or from Settings. */
+  setTheme(theme: Theme): void;
   /** Re-apply the side the keypad sits on. */
   applyKeypadSide(): void;
   /** Take or drop the screen wake lock, after the setting changes. */

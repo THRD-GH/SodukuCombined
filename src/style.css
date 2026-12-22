@@ -379,6 +379,38 @@ body {
   background: var(--text);
 }
 
+/* The four tools at the end of the main page's bar: theme, stats, help and
+   settings. Kakuro's bar, in this game's pixels: 28px squares, exactly the
+   room the three-line button took, so the bar is not a pixel taller than it
+   was with one button on it. Kakuro's own are bigger because its bar is. */
+.titlebar-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.icon-button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--text);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+/* Drawn rather than typed, for the same reason the keypad's are: as characters
+   the cog and the moon came out as coloured emoji on some phones. */
+.icon-button svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
 /* ---------- board ---------- */
 
 /* minmax(0, 1fr) on both axes, not plain 1fr: with content-sized rows a big
@@ -1728,13 +1760,22 @@ body.has-bg .screen {
   font-size: 15px;
 }
 
+/* A row is a real button now, so that a keyboard and a screen reader can work
+   it; everything a button brings with it has to come off again. */
 .setting {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  margin: 0;
   padding: 6px 2px;
+  background: none;
+  border: 0;
   border-bottom: 1px solid var(--line);
+  color: inherit;
+  font: inherit;
   font-size: 13.5px;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -1765,6 +1806,19 @@ body.has-bg .screen {
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 700;
+}
+
+/* The three guides, above the first heading in Help. */
+.help-guides {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+
+.help-guides .btn {
+  flex: 1 1 0;
+  font-size: 13px;
+  padding: 7px 4px;
 }
 
 .setting .label {

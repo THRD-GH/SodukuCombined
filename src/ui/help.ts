@@ -1,5 +1,8 @@
 import { el } from '../kit/dom.ts';
 import { openOverlay } from './overlay.ts';
+import { openTutorial } from './tutorial.ts';
+import { openTechniqueGuide } from './technique-guide.ts';
+import { openVariantGuide } from './variant-guide.ts';
 
 const SECTIONS: [string, string[]][] = [
   [
@@ -82,9 +85,30 @@ const SECTIONS: [string, string[]][] = [
   ],
 ];
 
+/*
+ * The three guides, at the top of Help rather than on the bar.
+ *
+ * All three are reading, which is what somebody who opens Help has come for,
+ * and putting them here leaves the bar to the four things you reach for in
+ * the middle of a game. They open over this panel, so closing one comes back
+ * here rather than to the menu.
+ */
+const GUIDES: [string, () => void][] = [
+  ['Walkthrough', openTutorial],
+  ['Variant guide', openVariantGuide],
+  ['Technique guide', openTechniqueGuide],
+];
+
 export function openHelp(): void {
   openOverlay((close) => {
     const panel = el('div', { class: 'panel' }, el('h2', {}, 'How to play'));
+    const guides = el('div', { class: 'tabs help-guides' });
+    for (const [label, open] of GUIDES) {
+      const button = el('button', { class: 'btn', type: 'button' }, label);
+      button.addEventListener('click', open);
+      guides.append(button);
+    }
+    panel.append(guides);
     for (const [title, lines] of SECTIONS) {
       panel.append(el('h3', {}, title));
       const ul = el('ul', { style: 'margin: 0; padding-left: 18px' });

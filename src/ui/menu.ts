@@ -6,15 +6,13 @@ import { buildLevelDial } from './dial.ts';
 import { allSaves, levelStats, saveSettings, unplayedNumbers } from '../game/storage.ts';
 import { buildStamp, clear, el, formatTime } from '../kit/dom.ts';
 import { openOverlay, toast } from './overlay.ts';
+import { helpIcon, settingsIcon, statsIcon } from './icons.ts';
+import { themeToggle } from './theme-toggle.ts';
 import { bindTap } from './pointer.ts';
 import { belt, pips } from './stars.ts';
 import type { AppContext } from './app-context.ts';
-import { openActionMenu } from './action-menu.ts';
 import { LEVEL_LEADS, openLevelInfo } from './level-info.ts';
 import { openUnfinishedPicker } from './unfinished-picker.ts';
-import { openTutorial } from './tutorial.ts';
-import { openTechniqueGuide } from './technique-guide.ts';
-import { openVariantGuide } from './variant-guide.ts';
 
 /**
  * The menu: pick a variant combination, then a level. The four variant chips
@@ -26,12 +24,38 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   // 'menu' marks the screen that re-lays-out two-up in landscape.
   const screen = el('div', { class: 'screen menu' });
 
-  const menuBtn = el('button', { class: 'iconbtn', 'aria-label': 'Menu' });
-  menuBtn.append(el('i'), el('i'), el('i'));
-  menuBtn.addEventListener('click', () => openMainMenu(ctx));
+  /*
+   * The bar carries what used to be behind the three lines: the theme, stats,
+   * help and settings, one tap each. Four buttons are few enough to sit on the
+   * bar, and a menu over them would only add a tap to every one. The moon goes
+   * first because it is the one worth reaching without opening Settings, since
+   * the light in the room changes while a game is open. The guides are not up
+   * here: they are reading, and they live at the top of Help.
+   *
+   * The bar inside a puzzle keeps its three lines, where the board wants the
+   * room and the same four are in the menu behind them.
+   */
+  const barButton = (label: string, glyph: SVGSVGElement, run: () => void): HTMLElement => {
+    const button = el('button', { class: 'icon-button', type: 'button', 'aria-label': label, title: label });
+    button.append(glyph);
+    button.addEventListener('click', run);
+    return button;
+  };
 
   screen.append(
-    el('div', { class: 'titlebar' }, menuBtn, el('span', { class: 'id' }, 'SUDOKU')),
+    el(
+      'div',
+      { class: 'titlebar' },
+      el('span', { class: 'id' }, 'SUDOKU'),
+      el(
+        'div',
+        { class: 'titlebar-actions' },
+        themeToggle(ctx),
+        barButton('Stats', statsIcon(), () => ctx.goStats(ctx.settings.level)),
+        barButton('How to play', helpIcon(), () => ctx.openHelp()),
+        barButton('Settings', settingsIcon(), () => ctx.openSettings()),
+      ),
+    ),
     el(
       'div',
       { class: 'hero' },
@@ -347,16 +371,4 @@ export function openPicker(ctx: AppContext, variants: Variants, level: Level): v
       el('div', { class: 'panel-footer' }, cancel),
     );
   });
-}
-
-export function openMainMenu(ctx: AppContext): void {
-  openActionMenu('Menu', [
-    { label: 'How to play walkthrough', run: () => openTutorial() },
-    { label: 'Variant guide, rule by rule', run: () => openVariantGuide() },
-    { label: 'Technique guide, level by level', run: () => openTechniqueGuide() },
-    { label: 'Settings', run: () => ctx.openSettings() },
-    { label: 'Stats', run: () => ctx.goStats(1) },
-    { label: 'Help', run: () => ctx.openHelp() },
-    { label: 'About', run: () => toast('Sudoku Variants — a personal build') },
-  ]);
 }

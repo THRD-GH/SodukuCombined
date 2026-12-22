@@ -17,6 +17,9 @@ export const POOL_SIZE = 500;
 
 export type Theme = 'night' | 'day' | 'contrast';
 
+/** The themes the moon on the bar can swap day against. */
+export type DarkTheme = Exclude<Theme, 'day'>;
+
 /** Which side of the controls the number keys sit on. */
 export type KeypadSide = 'left' | 'right';
 
@@ -40,6 +43,11 @@ export interface Settings {
    * first saved, and does not outrank a changed default.
    */
   themeChosen: boolean;
+  /**
+   * Which dark theme the moon on the bar goes back to, so a player who chose
+   * High contrast is given High contrast and not Night.
+   */
+  darkTheme: DarkTheme;
   /** Which side the keypad sits on, with the other buttons across from it. */
   keypadSide: KeypadSide;
   /** Tint every cell that shares a unit with the selected one. */
@@ -71,6 +79,7 @@ export const DEFAULT_SETTINGS: Settings = {
   inputStyle: 'gesture',
   theme: 'day',
   themeChosen: false,
+  darkTheme: 'night',
   keypadSide: 'left',
   highlightPeers: true,
   highlightSameDigit: true,
@@ -139,6 +148,19 @@ export const loadSettings = (): Settings => {
     typeof stored.level === 'number' && stored.level >= 1 && stored.level <= 6
       ? (Math.round(stored.level) as Level)
       : DEFAULT_SETTINGS.level;
+  const theme = stored.themeChosen ? (stored.theme ?? DEFAULT_SETTINGS.theme) : DEFAULT_SETTINGS.theme;
+  /*
+   * The dark theme the moon goes back to. Anyone playing in High contrast
+   * before this setting existed has none stored, and their theme is the
+   * answer: taking the default instead would quietly move them to Night the
+   * first time they tapped the moon twice.
+   */
+  const darkTheme: DarkTheme =
+    stored.darkTheme === 'night' || stored.darkTheme === 'contrast'
+      ? stored.darkTheme
+      : theme === 'day'
+        ? DEFAULT_SETTINGS.darkTheme
+        : theme;
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
@@ -152,10 +174,19 @@ export const loadSettings = (): Settings => {
         : DEFAULT_SETTINGS.backgroundDim,
     // A theme nobody picked is not a preference — early storage carries the
     // old night default baked in, and the default is day now.
-    theme: stored.themeChosen ? (stored.theme ?? DEFAULT_SETTINGS.theme) : DEFAULT_SETTINGS.theme,
+    theme,
+    darkTheme,
   };
 };
 export const saveSettings = (s: Settings): void => write(KEY.settings, s);
+
+/**
+ * What the one-tap toggle does next: day from either dark theme, and back to
+ * the dark one last in use. Here rather than in the button, because it is a
+ * rule about the setting and sits beside the setting it reads.
+ */
+export const nextTheme = (settings: Pick<Settings, 'theme' | 'darkTheme'>): Theme =>
+  settings.theme === 'day' ? settings.darkTheme : 'day';
 
 /** A value that can be read as a history record without throwing. */
 const isRecord = (value: unknown): value is PuzzleRecord =>
