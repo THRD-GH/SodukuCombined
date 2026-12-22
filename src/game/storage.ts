@@ -553,9 +553,10 @@ function further(mine: PuzzleRecord, theirs: PuzzleRecord): PuzzleRecord {
  * came. So nothing here is dropped and nothing is overwritten blind. A
  * finished puzzle outranks an unfinished one, the better time wins between
  * two finished ones, and a parked game is replaced only by a copy saved later
- * than it. Settings are taken only by a device that has never saved any of
- * its own, so that a second arrival cannot undo what was changed here after
- * the first.
+ * than it. Whether a puzzle has been put back in the pool stays as this
+ * device has it, and settings are taken only by a device that has never saved
+ * any of its own, so that a second arrival cannot undo what was changed here
+ * after the first.
  */
 export function mergeBackup(raw: unknown): { history: number; saves: number; settings: boolean } {
   const data = asBackup(raw);
@@ -571,10 +572,14 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
       improved += 1;
       continue;
     }
+    // Whether a puzzle is back in the pool is this device's own business, not
+    // a thing to be improved on. Taking the old address's flag as well put a
+    // replayed puzzle back in the pool on every single visit, and announced
+    // it each time, because starting it again here clears the flag and the
+    // next arrival set it once more.
     const winner = further(mine, theirs);
-    const released = mine.released || theirs.released;
-    history[id] = { ...winner, released };
-    if (winner === theirs || released !== mine.released) improved += 1;
+    history[id] = { ...winner, released: mine.released };
+    if (winner === theirs) improved += 1;
   }
   if (improved > 0) write(KEY.history, history);
 
