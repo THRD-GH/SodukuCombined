@@ -52,7 +52,8 @@ const TOGGLES: Toggle[] = [
  */
 interface Group {
   title: string;
-  detail: string;
+  /** Nothing where the name says it already. */
+  detail: string | null;
   buttons: { key: BooleanSetting; label: string }[];
 }
 
@@ -68,7 +69,7 @@ const GROUPS: Record<'holds' | 'highlight', Group> = {
   },
   highlight: {
     title: 'Highlight',
-    detail: 'Tints cells around the one you are on.',
+    detail: null,
     buttons: [
       { key: 'highlightPeers', label: 'What the cell sees' },
       { key: 'highlightSameDigit', label: 'Same digit' },
@@ -262,7 +263,7 @@ export function openSettings(ctx: AppContext): void {
     );
     const keypadRow = stacked(
       'Keypad side',
-      'Right puts the digits under a right thumb.',
+      null,
       picker(
         KEYPAD_SIDES,
         () => ctx.settings.keypadSide,
@@ -378,7 +379,7 @@ export function openSettings(ctx: AppContext): void {
 
     const dataRow = stacked(
       'Your data',
-      'History, settings and parked games as a file you keep.',
+      'History, settings and unfinished games as a file you keep.',
       el('div', { class: 'tabs' }, save, load, file),
     );
 

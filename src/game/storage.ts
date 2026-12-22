@@ -150,17 +150,17 @@ export const loadSettings = (): Settings => {
       : DEFAULT_SETTINGS.level;
   const theme = stored.themeChosen ? (stored.theme ?? DEFAULT_SETTINGS.theme) : DEFAULT_SETTINGS.theme;
   /*
-   * The dark theme the moon goes back to. Anyone playing in High contrast
-   * before this setting existed has none stored, and their theme is the
-   * answer: taking the default instead would quietly move them to Night the
-   * first time they tapped the moon twice.
+   * The dark theme the moon goes back to.
+   *
+   * A dark theme in use always counts, whatever is stored beside it. Anyone
+   * playing in High contrast before this setting existed has none of their
+   * own, and a backup or a game carried from the old address is worse than
+   * that: both are read as `{ ...DEFAULT_SETTINGS, ...theirs }`, so the store
+   * ends up claiming Night beside a player sitting in High contrast. Reading
+   * the theme itself answers all three.
    */
   const darkTheme: DarkTheme =
-    stored.darkTheme === 'night' || stored.darkTheme === 'contrast'
-      ? stored.darkTheme
-      : theme === 'day'
-        ? DEFAULT_SETTINGS.darkTheme
-        : theme;
+    theme !== 'day' ? theme : stored.darkTheme === 'contrast' ? 'contrast' : DEFAULT_SETTINGS.darkTheme;
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
