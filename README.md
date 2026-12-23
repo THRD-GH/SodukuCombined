@@ -76,8 +76,9 @@ display as pencil marks. That single idea explains the whole keypad.
 | Hold CLEAR, or double-tap it | Empty the cell |
 | Hold any cell | Empty it |
 
-Keyboard: arrows move, 1 to 9 enter, Shift+digit forces, Z undo, Y redo, H hint,
-C check, M fills marks, Escape pauses.
+Keyboard: arrows move, 1 to 9 enter, Shift+digit forces, Z or Ctrl+Z undo,
+Y or Shift+Z redo, H hint, C check, M fills marks, Escape pauses. Ctrl, Cmd and
+Alt otherwise belong to the browser.
 
 ## Engine smoke test
 

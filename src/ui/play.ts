@@ -903,6 +903,20 @@ export class PlayScreen {
 
   // ---------------------------------------------------------------- keyboard
 
+  /**
+   * The digit a key stands for, or 0.
+   *
+   * Read from the key's place on the board rather than from the character it
+   * produced: with Shift held that character is a sign, and which sign depends
+   * on the country. Shift+2 is a quotation mark on a Swiss keyboard and an
+   * at-sign on a British one, so "Shift and a digit" simply did nothing.
+   */
+  private static digitOf(e: KeyboardEvent): number {
+    const place = /^Digit([1-9])$/.exec(e.code);
+    if (place) return Number(place[1]);
+    return /^[1-9]$/.test(e.key) ? Number(e.key) : 0;
+  }
+
   handleKey(e: KeyboardEvent): void {
     if (document.querySelector('.overlay')) return;
     if (this.paused) {
@@ -911,12 +925,65 @@ export class PlayScreen {
     }
 
     const sel = this.game.selected;
-    if (e.key >= '1' && e.key <= '9') {
-      const digit = Number(e.key);
-      if (e.shiftKey || e.ctrlKey) this.forceDigit(digit);
+    // Compared in lower case throughout, so Caps Lock changes nothing.
+    const letter = e.key.toLowerCase();
+
+    /*
+     * A key held with Ctrl, Cmd or Alt belongs to the browser, not to us.
+     * Ctrl+C is copy, and it used to spend one of the puzzle's checks. Undo
+     * and redo are the exception: every program on the machine has them here.
+     */
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (e.altKey) return;
+      if (letter === 'z') {
+        if (e.shiftKey) this.doRedo();
+        else this.doUndo();
+        e.preventDefault();
+      } else if (letter === 'y') {
+        this.doRedo();
+        e.preventDefault();
+      }
+      return;
+    }
+
+    const digit = PlayScreen.digitOf(e);
+    if (digit > 0) {
+      // A key held down repeats; one press is one move.
+      if (e.repeat) return;
+      if (e.shiftKey) this.forceDigit(digit);
       else this.tapDigit(digit);
       e.preventDefault();
       return;
+    }
+
+    switch (letter) {
+      case 'z':
+      case 'u':
+        if (e.shiftKey) this.doRedo();
+        else this.doUndo();
+        return;
+      case 'y':
+        this.doRedo();
+        return;
+      case 'h':
+        if (e.repeat) return;
+        // The guard the Hint button has, on the key as well: with the hold
+        // setting on, the plain key says how to ask rather than asking.
+        if (this.ctx.settings.hintNeedsLongClick && !e.shiftKey) toast('Hint needs Shift+H.');
+        else this.doHint();
+        return;
+      case 'c':
+        if (e.repeat) return;
+        this.doCheck();
+        return;
+      case 'm':
+        this.doFillCandidates();
+        return;
+      case 'n':
+        if (this.classic) this.toggleNotes();
+        return;
+      default:
+        break;
     }
 
     switch (e.key) {
@@ -940,26 +1007,6 @@ export class PlayScreen {
         e.preventDefault();
         break;
       }
-      case 'z':
-      case 'u':
-        if (e.shiftKey) this.doRedo();
-        else this.doUndo();
-        break;
-      case 'y':
-        this.doRedo();
-        break;
-      case 'h':
-        this.doHint();
-        break;
-      case 'c':
-        this.doCheck();
-        break;
-      case 'm':
-        this.doFillCandidates();
-        break;
-      case 'n':
-        if (this.classic) this.toggleNotes();
-        break;
       case 'Escape':
         this.pause();
         break;

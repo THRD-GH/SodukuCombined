@@ -55,7 +55,8 @@ const SECTIONS: [string, string[]][] = [
     'Keyboard',
     [
       'Arrow keys move, 1 to 9 enter a digit, Shift+digit forces an answer.',
-      'Backspace clears, Z undoes, Y redoes, H hints, C checks, M fills marks, Escape pauses.',
+      'Backspace clears, Z or Ctrl+Z undoes, Y or Shift+Z redoes, H hints, C checks, M fills marks, Escape pauses.',
+      'With Hint set to need a hold, the key for it is Shift+H.',
     ],
   ],
   [
