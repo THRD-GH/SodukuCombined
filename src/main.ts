@@ -332,25 +332,39 @@ class App implements AppContext {
       return;
     }
 
+    /*
+     * A puzzle on the higher belts takes seconds to make, and the wait used to
+     * be a panel with no way out: the browser's own Back left the menu on
+     * screen and then opened the puzzle anyway, over whatever the player had
+     * gone to instead. Cancel, the backdrop, Escape and Back all call it off,
+     * and a puzzle nobody is waiting for is dropped when it arrives.
+     */
+    let cancelled = false;
     const close = openOverlay(
-      () =>
-        el(
+      (dismiss) => {
+        const cancel = el('button', { class: 'btn wide' }, 'Cancel');
+        cancel.addEventListener('click', dismiss);
+        return el(
           'div',
           { class: 'panel won' },
           el('div', { class: 'spinner' }),
           el('h2', {}, `Loading ${variantLabel(id.variants)} ${formatPuzzleId(id)}`),
           el('p', { class: 'summary' }, 'Generating and proving it has one solution.'),
-        ),
-      { dismissable: false },
+          el('div', { class: 'panel-footer' }, cancel),
+        );
+      },
+      { onClosed: () => { cancelled = true; } },
     );
 
     void getPuzzle(id)
       .then((puzzle) => {
+        if (cancelled) return;
         close();
         this.startGame(new Game(id, puzzle));
         this.prepareNext(id);
       })
       .catch((err: unknown) => {
+        if (cancelled) return;
         close();
         toast(err instanceof Error ? err.message : 'Could not load that puzzle');
       });
