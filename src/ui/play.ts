@@ -215,6 +215,8 @@ export class PlayScreen {
     bindTap(hint, {
       onTap: () => (this.ctx.settings.hintNeedsLongClick ? this.nag('Hint') : this.doHint()),
       onLong: () => this.doHint(),
+      // A hold means a hold: two quick taps must not stand in for it.
+      doubleTap: () => !this.ctx.settings.hintNeedsLongClick,
     });
 
     this.undoBtn.append(undoArrow());
@@ -222,10 +224,12 @@ export class PlayScreen {
     bindTap(this.undoBtn, {
       onTap: () => (this.ctx.settings.undoNeedsLongClick ? this.nag('Undo') : this.doUndo()),
       onLong: () => this.doUndo(),
+      doubleTap: () => !this.ctx.settings.undoNeedsLongClick,
     });
     bindTap(this.redoBtn, {
       onTap: () => (this.ctx.settings.undoNeedsLongClick ? this.nag('Redo') : this.doRedo()),
       onLong: () => this.doRedo(),
+      doubleTap: () => !this.ctx.settings.undoNeedsLongClick,
     });
     this.undoPair.append(this.undoBtn, this.redoBtn);
 

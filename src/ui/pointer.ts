@@ -27,6 +27,16 @@ export interface TapOptions {
    * the way out of a mistake.
    */
   tapOnDown?: boolean;
+  /**
+   * Whether two quick taps count as the deliberate gesture. On by default.
+   *
+   * Off for a tool that has been set to need a hold: the hold is there to stop
+   * a stray press spending a hint, and a double tap walked straight past it,
+   * carrying out the action and showing the reminder not to at the same time.
+   * Given as a function because the setting can be changed from the panel over
+   * the puzzle, long after the control was bound.
+   */
+  doubleTap?: boolean | (() => boolean);
 }
 
 const DEFAULT_LONG_MS = 450;
@@ -91,6 +101,12 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
 
   const index = (e: Event): number => (indexOf ? indexOf(e) : 0);
 
+  const doubleAllowed = (): boolean => {
+    const asked = opts.doubleTap;
+    if (asked === undefined) return true;
+    return typeof asked === 'function' ? asked() : asked;
+  };
+
   /** When a finger or a mouse last touched this control. */
   let lastPointer = -Infinity;
 
@@ -154,7 +170,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     // the stronger action — see doubleDigit.
     if (isDouble) {
       recentTaps.length = 0;
-      (opts.onDouble ?? opts.onLong)?.(i);
+      if (doubleAllowed()) (opts.onDouble ?? opts.onLong)?.(i);
     }
   });
 
@@ -180,7 +196,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     if (!sameTargetTwice) return;
 
     recentTaps.length = 0;
-    (opts.onDouble ?? opts.onLong)?.(i);
+    if (doubleAllowed()) (opts.onDouble ?? opts.onLong)?.(i);
   });
 
   /*
