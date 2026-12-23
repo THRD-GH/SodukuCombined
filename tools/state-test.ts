@@ -7,7 +7,7 @@
  */
 import { generatePuzzle } from '../src/core/generator.ts';
 import { Game } from '../src/game/state.ts';
-import { loadHistory, markFinished } from '../src/game/storage.ts';
+import { importBackup, loadHistory, loadSettings, markFinished, saveSettings } from '../src/game/storage.ts';
 import { NO_VARIANTS } from '../src/core/types.ts';
 import type { History } from '../src/game/storage.ts';
 
@@ -52,6 +52,62 @@ history = markFinished(history, id, 42_000, 0, 0, 2000);
 ok('the next solve sets the time', history['S1-1'].bestMs === 42_000);
 
 ok('loadHistory reads an empty store', Object.keys(loadHistory()).length === 0);
+
+// ------------------------------------------------------- the side of the board
+/*
+ * Two settings where there was one, so the checks are about who keeps their
+ * keypad where. A store in memory stands in for the browser's.
+ */
+const store = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage = {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, String(v)),
+  removeItem: (k: string) => void store.delete(k),
+  key: (i: number) => [...store.keys()][i] ?? null,
+  clear: () => store.clear(),
+  get length() {
+    return store.size;
+  },
+};
+
+const fresh = (): void => store.clear();
+const side = (): string => loadSettings().landscapeSide;
+
+fresh();
+ok('a device with nothing on it starts on the right', side() === 'right');
+
+fresh();
+store.set('sv:v1:save:S1-7', JSON.stringify({ id, puzzle, values: [], pencils: [] }));
+ok('a parked game and no settings keeps the left', side() === 'left');
+
+fresh();
+store.set('sv:v1:history', JSON.stringify({ 'S1-7': { finished: true, released: false } }));
+ok('history and no settings keeps the left', side() === 'left');
+
+fresh();
+store.set('sv:v1:settings', JSON.stringify({ keypadSide: 'left' }));
+ok('settings from the live version keep their side (left)', side() === 'left');
+
+fresh();
+store.set('sv:v1:settings', JSON.stringify({ keypadSide: 'right' }));
+ok('settings from the live version keep their side (right)', side() === 'right');
+
+fresh();
+importBackup({ app: 'sudoku-variants', history: {}, saves: [], settings: { keypadSide: 'right' } });
+ok(
+  'an older backup stores nothing about the new side',
+  JSON.parse(store.get('sv:v1:settings') ?? '{}').landscapeSide === undefined,
+);
+ok('and is read as the side it was played on', side() === 'right');
+
+fresh();
+ok('a new player starts on the right', side() === 'right');
+store.set('sv:v1:save:S1-9', JSON.stringify({ id, puzzle, values: [], pencils: [] }));
+ok('and parking a game does not move the keypad', side() === 'right');
+
+fresh();
+saveSettings({ ...loadSettings(), keypadSide: 'right', landscapeSide: 'left' });
+ok('a side chosen by hand is kept', side() === 'left');
 
 console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);
 process.exit(failures === 0 ? 0 : 1);

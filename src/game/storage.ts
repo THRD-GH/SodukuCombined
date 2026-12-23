@@ -7,6 +7,8 @@ const KEY = {
   settings: 'sv:v1:settings',
   history: 'sv:v1:history',
   cache: 'sv:v1:cache',
+  /** Which side a device that has never saved settings started on. */
+  firstSide: 'sv:v1:first-side',
   /** The newest `savedAt` ever taken in from a link. See `mergeBackup`. */
   carried: 'sv:v1:carried',
 } as const;
@@ -20,7 +22,7 @@ export type Theme = 'night' | 'day' | 'contrast';
 /** The themes the moon on the bar can swap day against. */
 export type DarkTheme = Exclude<Theme, 'day'>;
 
-/** Which side of the controls the number keys sit on. */
+/** A side of the board, or of the controls. */
 export type KeypadSide = 'left' | 'right';
 
 /**
@@ -48,8 +50,17 @@ export interface Settings {
    * High contrast is given High contrast and not Night.
    */
   darkTheme: DarkTheme;
-  /** Which side the keypad sits on, with the other buttons across from it. */
+  /**
+   * Which way round the numbers and the tools are where the two stand side by
+   * side, which is under the board. Beside the board the numbers are above the
+   * tools whatever this says.
+   */
   keypadSide: KeypadSide;
+  /**
+   * The side of the board the whole keypad stands on when it is beside it: a
+   * phone held sideways, and a window too low for the buttons underneath.
+   */
+  landscapeSide: KeypadSide;
   /** Tint every cell that shares a unit with the selected one. */
   highlightPeers: boolean;
   /** Tint other cells holding the same digit as the selected one. */
@@ -81,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   themeChosen: false,
   darkTheme: 'night',
   keypadSide: 'left',
+  landscapeSide: 'right',
   highlightPeers: true,
   highlightSameDigit: true,
   autoRemoveCandidates: true,
@@ -142,8 +154,37 @@ function write(key: string, value: unknown): void {
   }
 }
 
+/**
+ * The side of the board for a device that has never saved any settings.
+ *
+ * A new player gets the right, as the other three games do. Someone who has
+ * played here already has had the keypad on the left all along and keeps it:
+ * the setting is new, their habits are not. Asked once and written down, or a
+ * new player would turn into an old one with the first game they put away.
+ */
+function firstSide(): KeypadSide {
+  const known = read<KeypadSide | null>(KEY.firstSide, null);
+  if (known !== null) return known;
+  const played =
+    Object.keys(read<History>(KEY.history, {})).length > 0 || saveKeys().length > 0;
+  const side: KeypadSide = played ? 'left' : DEFAULT_SETTINGS.landscapeSide;
+  write(KEY.firstSide, side);
+  return side;
+}
+
+/**
+ * Settings out of a backup, whole. One made before the side of the board was a
+ * setting of its own says nothing about it, and must go on saying nothing:
+ * loadSettings then takes it from the keypad side, which is where it stood.
+ */
+function settingsFrom(sent: Partial<Settings>): Partial<Settings> {
+  const { landscapeSide: _unset, ...rest } = DEFAULT_SETTINGS;
+  return { ...rest, ...sent };
+}
+
 export const loadSettings = (): Settings => {
-  const stored = read<Partial<Settings>>(KEY.settings, {});
+  const kept = read<Partial<Settings> | null>(KEY.settings, null);
+  const stored = kept ?? {};
   const level: Level =
     typeof stored.level === 'number' && stored.level >= 1 && stored.level <= 6
       ? (Math.round(stored.level) as Level)
@@ -161,9 +202,18 @@ export const loadSettings = (): Settings => {
    */
   const darkTheme: DarkTheme =
     theme !== 'day' ? theme : stored.darkTheme === 'contrast' ? 'contrast' : DEFAULT_SETTINGS.darkTheme;
+  /*
+   * One setting used to say both things, so nobody's keypad changes sides by
+   * itself: a store that knows only the keypad side puts the board on that
+   * side, and a device with no store at all is asked once, above.
+   */
+  const landscapeSide: KeypadSide =
+    stored.landscapeSide ??
+    (kept === null ? firstSide() : (stored.keypadSide ?? DEFAULT_SETTINGS.keypadSide));
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
+    landscapeSide,
     variants: { ...NO_VARIANTS, ...(stored.variants ?? {}) },
     level,
     inputStyle: stored.inputStyle === 'classic' ? 'classic' : 'gesture',
@@ -438,7 +488,7 @@ export function importBackup(raw: unknown): { history: number; saves: number } {
 
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.history, data.history);
-  if (data.settings) write(KEY.settings, { ...DEFAULT_SETTINGS, ...data.settings });
+  if (data.settings) write(KEY.settings, settingsFrom(data.settings));
   for (const game of saves) write(saveKeyFor(game.id), game);
 
   return { history: Object.keys(data.history as History).length, saves: saves.length };
@@ -699,7 +749,7 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
   }
 
   const fresh = localStorage.getItem(KEY.settings) === null;
-  if (fresh && data.settings) write(KEY.settings, { ...DEFAULT_SETTINGS, ...data.settings });
+  if (fresh && data.settings) write(KEY.settings, settingsFrom(data.settings));
 
   return { history: improved, saves: brought, settings: fresh && Boolean(data.settings) };
 }

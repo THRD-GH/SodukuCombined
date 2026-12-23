@@ -83,9 +83,16 @@ const THEMES: { value: Theme; label: string }[] = [
   { value: 'contrast', label: 'High contrast' },
 ];
 
-const KEYPAD_SIDES: { value: KeypadSide; label: string }[] = [
+/** Which side of the board the keypad stands on, beside it. */
+const BOARD_SIDES: { value: KeypadSide; label: string }[] = [
   { value: 'left', label: 'Left' },
   { value: 'right', label: 'Right' },
+];
+
+/** Which way round the numbers and the tools are, under the board. */
+const NUMBER_SIDES: { value: KeypadSide; label: string }[] = [
+  { value: 'left', label: 'Numbers left' },
+  { value: 'right', label: 'Numbers right' },
 ];
 
 const INPUT_STYLES: { value: InputStyle; label: string }[] = [
@@ -261,18 +268,42 @@ export function openSettings(ctx: AppContext): void {
       'Behind every screen. Your own photo stays on this device.',
       backgroundPicker(ctx),
     );
-    const keypadRow = stacked(
-      'Keypad side',
-      null,
-      picker(
-        KEYPAD_SIDES,
-        () => ctx.settings.keypadSide,
-        (side) => {
-          ctx.settings.keypadSide = side;
-          saveSettings(ctx.settings);
-          ctx.applyKeypadSide();
-        },
-      ),
+    /*
+     * Two rows, each with one job. The keypad stands beside the board on a
+     * phone held sideways and in a window too low for it to go underneath;
+     * under the board the numbers and the tools stand side by side, and that
+     * is the only place the second row shows.
+     */
+    const sideRow = (
+      title: string,
+      detail: string,
+      sides: { value: KeypadSide; label: string }[],
+      key: 'landscapeSide' | 'keypadSide',
+    ): HTMLElement =>
+      stacked(
+        title,
+        detail,
+        picker(
+          sides,
+          () => ctx.settings[key],
+          (side) => {
+            ctx.settings[key] = side;
+            saveSettings(ctx.settings);
+            ctx.applyKeypadSide();
+          },
+        ),
+      );
+    const boardSideRow = sideRow(
+      'Keypad side in landscape',
+      'When the keypad is beside the board.',
+      BOARD_SIDES,
+      'landscapeSide',
+    );
+    const keypadRow = sideRow(
+      'Keypad orientation',
+      'When the keypad is under the board.',
+      NUMBER_SIDES,
+      'keypadSide',
     );
 
     /*
@@ -392,6 +423,7 @@ export function openSettings(ctx: AppContext): void {
     const displayRows: HTMLElement[] = [
       themeRow,
       backgroundRow,
+      boardSideRow,
       keypadRow,
       groupRow(GROUPS.highlight),
       ...rows(['showTimer', 'keepAwake']),

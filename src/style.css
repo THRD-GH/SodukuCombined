@@ -2347,15 +2347,15 @@ body.has-bg .screen {
   /* Keypad on the left: the board moves across and the controls take its
      place, so the keypad ends up at the left edge — the mirror image of the
      right-hand layout, where the controls reverse instead (.controls above). */
-  :root[data-keypad='left'] .screen.play {
+  :root[data-beside='left'] .screen.play {
     grid-template-columns: minmax(0, 1fr) var(--board);
   }
 
-  :root[data-keypad='left'] .screen.play > .board {
+  :root[data-beside='left'] .screen.play > .board {
     grid-column: 2;
   }
 
-  :root[data-keypad='left'] .screen.play > .controls {
+  :root[data-beside='left'] .screen.play > .controls {
     grid-column: 1;
     grid-row: 2;
   }

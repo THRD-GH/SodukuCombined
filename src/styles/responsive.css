@@ -102,16 +102,16 @@
   }
 
   /* Keypad on the left: the board changes sides and the column follows. */
-  :root[data-keypad='left'] .screen.play {
+  :root[data-beside='left'] .screen.play {
     grid-template-columns: minmax(0, 264px) var(--board);
   }
 
-  :root[data-keypad='left'] .screen.play > .board {
+  :root[data-beside='left'] .screen.play > .board {
     grid-column: 2;
   }
 
-  :root[data-keypad='left'] .screen.play > .titlebar,
-  :root[data-keypad='left'] .screen.play > .controls {
+  :root[data-beside='left'] .screen.play > .titlebar,
+  :root[data-beside='left'] .screen.play > .controls {
     grid-column: 1;
   }
 
@@ -125,6 +125,35 @@
   .screen.play > .controls,
   :root[data-keypad='right'] .screen.play > .controls {
     flex-direction: column;
+  }
+
+  /*
+   * The orientation says which way round the numbers and the tools are where
+   * the two stand side by side, and beside the board they do not: the numbers
+   * are above the tools whichever way it is set. So the mirroring that goes
+   * with it is undone here, strip by strip.
+   */
+  :root[data-keypad='right'] .screen.play .controls .actions {
+    direction: ltr;
+  }
+
+  :root[data-keypad='right'] .screen.play .under-keys,
+  :root[data-keypad='right'] .screen.play .under-actions {
+    flex-direction: row;
+  }
+
+  /*
+   * A hint names cells and the win panel hides the board, so both stand on
+   * the keypad's side, over the buttons rather than over the grid.
+   */
+  .panel.hint,
+  .panel.won {
+    justify-self: end;
+  }
+
+  :root[data-beside='left'] .panel.hint,
+  :root[data-beside='left'] .panel.won {
+    justify-self: start;
   }
 
   /* In a column this is a share of the height. The digits get the larger part:
@@ -223,23 +252,28 @@
   }
 
   /*
-   * A hint names cells, so it should not sit on them. Beside the board there
-   * is the keypad column and the margin outside it, which is where the panel
-   * goes, as wide as that space allows. The expression is the board's own
-   * width above, taken off the window: there is no variable to borrow, since
-   * the panel hangs off the body rather than the screen.
+   * A hint names cells, so it should not sit on them at all. Beside the board
+   * there is the keypad column and the margin outside it, and on a laptop
+   * that is enough room for the whole panel. The expression is the board's
+   * own width above, taken off the window: there is no variable to borrow,
+   * since the panel hangs off the body rather than the screen.
    */
   .panel.hint {
-    justify-self: end;
     max-width: min(
       390px,
       calc((100vw - min(calc(100dvh - 16px), calc(100vw - 336px), 720px) - 278px) / 2 + 262px)
     );
   }
 
-  /* Keypad on the left: the free space is on that side. */
-  :root[data-keypad='left'] .panel.hint {
-    justify-self: start;
+  /* The bar has room to be itself here, and a clock past an hour to hold. */
+  .screen.play > .titlebar {
+    min-height: 42px;
+    padding: 4px 8px;
+    gap: 8px;
+  }
+
+  .titlebar.with-clock .timer {
+    min-width: 76px;
   }
 }
 
@@ -355,8 +389,9 @@
  */
 @media (min-height: 561px) and (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
   .screen.menu {
-    max-width: 1100px;
+    max-width: 860px;
     margin: 0 auto;
+    gap: 16px;
   }
 
   /*

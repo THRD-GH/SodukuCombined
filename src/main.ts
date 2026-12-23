@@ -223,9 +223,15 @@ class App implements AppContext {
     applyBackground(this.settings);
   }
 
-  /** Landscape reads this off the root, so no screen has to be rebuilt. */
+  /**
+   * Both keypad settings, read off the root so no screen has to be rebuilt:
+   * `keypad` is which way round the numbers and the tools are under the board,
+   * `beside` is the side of the board the keypad stands on when it is next to
+   * it.
+   */
   applyKeypadSide(): void {
     document.documentElement.dataset.keypad = this.settings.keypadSide;
+    document.documentElement.dataset.beside = this.settings.landscapeSide;
   }
 
   /** Storage was replaced underneath us (an import); start again from it. */
