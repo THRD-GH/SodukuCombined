@@ -782,6 +782,8 @@ export class PlayScreen {
     if (dropped.length > 0) {
       toast(
         `Only ${SAVES_KEPT} unfinished games are kept. The oldest, ${dropped.join(' and ')}, was removed.`,
+        // A game of theirs is gone: long enough to read which one.
+        6000,
       );
     }
   }
