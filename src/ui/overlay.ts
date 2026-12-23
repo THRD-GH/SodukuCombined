@@ -60,6 +60,14 @@ const TAP_GUARD_MS = 400;
  */
 const STRAY_RADIUS_PX = 48;
 
+/** Everything inside a panel that Tab can reach, in the order it reaches them. */
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
+  'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Ids for headings that have none, so a panel can be named by its own title. */
+let headingSeq = 0;
+
 export function openOverlay(
   build: (close: () => void) => HTMLElement,
   opts: {
@@ -124,6 +132,9 @@ export function openOverlay(
     true,
   );
 
+  /** Where the keyboard was before this panel took it. */
+  const returnFocusTo = document.activeElement as HTMLElement | null;
+
   const entry = { close: (): void => undefined };
   const close = (): void => {
     backdrop.remove();
@@ -131,6 +142,9 @@ export function openOverlay(
     const at = stack.indexOf(entry);
     if (at < 0) return;
     stack.splice(at, 1);
+    // Back where it came from: the button that opened the panel, or the panel
+    // underneath when one opened over another.
+    if (returnFocusTo?.isConnected) returnFocusTo.focus({ preventScroll: true });
     opts.onClosed?.();
     onClose?.();
   };
@@ -139,7 +153,6 @@ export function openOverlay(
   onOpen?.();
 
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key !== 'Escape' || !dismissable) return;
     /*
      * Only the panel on top answers, and it answers alone.
      *
@@ -149,11 +162,56 @@ export function openOverlay(
      * always closed one panel at a time; this is Escape doing the same.
      */
     if (stack[stack.length - 1] !== entry) return;
+
+    /*
+     * Tab stays inside the panel. Outside it are the board and the whole menu
+     * behind this one, which cannot be used while it is open and should not
+     * collect the cursor on the way past.
+     */
+    if (e.key === 'Tab') {
+      const stops = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+        (node) => node.offsetParent !== null,
+      );
+      const here = document.activeElement;
+      if (stops.length === 0) {
+        e.preventDefault();
+        panel.focus({ preventScroll: true });
+        return;
+      }
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const outside = here === null || here === panel || !panel.contains(here);
+      if (e.shiftKey && (outside || here === first)) {
+        e.preventDefault();
+        last.focus({ preventScroll: true });
+      } else if (!e.shiftKey && (outside || here === last)) {
+        e.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    if (e.key !== 'Escape' || !dismissable) return;
     e.stopImmediatePropagation();
     close();
   };
 
-  backdrop.append(build(close));
+  const panel = build(close);
+  /*
+   * A dialog, named by its own heading where it has one, so a screen reader
+   * says what has opened instead of "dialog".
+   */
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-modal', 'true');
+  const heading = panel.querySelector('h2');
+  if (heading !== null) {
+    if (heading.id === '') heading.id = `panel-title-${++headingSeq}`;
+    panel.setAttribute('aria-labelledby', heading.id);
+  }
+  // The panel itself takes the keyboard, not its first button: the Enter that
+  // opened it is often still on its way, and would press whatever had focus.
+  panel.tabIndex = -1;
+  backdrop.append(panel);
   if (dismissable) {
     // No guard check here: a press belonging to the gesture that opened this
     // panel never gets this far, and anything that does is a deliberate tap
@@ -164,6 +222,7 @@ export function openOverlay(
   }
   document.addEventListener('keydown', onKey, true);
   document.body.append(backdrop);
+  panel.focus({ preventScroll: true });
   return close;
 }
 
