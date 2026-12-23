@@ -257,6 +257,12 @@ class App implements AppContext {
    * leaves the button looking dead with nothing to show for the press.
    */
   goMenu(): void {
+    // Before the page is built, not as it is mounted: the menu reads the
+    // saved games while it is being built, and the puzzle's last move is
+    // still sitting in its save timer until the screen is destroyed. Leaving
+    // within that moment showed a main page with no Resume button for a game
+    // that was in storage all along.
+    this.play?.flushSave();
     this.onMenu = true;
     this.statsFrom = null;
     this.mount(buildMenu(this));
@@ -273,6 +279,8 @@ class App implements AppContext {
   private statsFrom: PuzzleId | null = null;
 
   goStats(level: Level, from?: PuzzleId): void {
+    // Stats reads the same list as the menu, and in the same breath.
+    this.play?.flushSave();
     this.onMenu = false;
     this.statsFrom = from ?? null;
     this.armBack();
