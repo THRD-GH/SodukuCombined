@@ -143,7 +143,7 @@ class App implements AppContext {
       if (!this.guarded) return;
       // The press spent the entry; the menu wants none, so nothing to settle.
       this.guarded = false;
-      this.goMenu();
+      this.leaveStats();
     });
   }
 
@@ -253,14 +253,36 @@ class App implements AppContext {
    */
   goMenu(): void {
     this.onMenu = true;
+    this.statsFrom = null;
     this.mount(buildMenu(this));
     this.syncGuard();
   }
 
-  goStats(level: Level): void {
+  /**
+   * Where Stats was opened from, so that leaving it goes back there.
+   *
+   * Opened from the menu it is null and Back means the menu, as it always
+   * did. Opened from a puzzle, Back used to drop the player on the menu with
+   * the puzzle they were in the middle of two taps away.
+   */
+  private statsFrom: PuzzleId | null = null;
+
+  goStats(level: Level, from?: PuzzleId): void {
     this.onMenu = false;
+    this.statsFrom = from ?? null;
     this.armBack();
-    this.mount(buildStats(this, level));
+    this.mount(buildStats(this, level, this.statsFrom));
+  }
+
+  /** The browser's own Back, from Stats or from anywhere else. */
+  private leaveStats(): void {
+    const back = this.statsFrom;
+    if (back === null) {
+      this.goMenu();
+      return;
+    }
+    this.statsFrom = null;
+    this.playPuzzle(back);
   }
 
   openHelp(): void {
@@ -384,6 +406,7 @@ class App implements AppContext {
 
   private startGame(game: Game): void {
     this.onMenu = false;
+    this.statsFrom = null;
     this.armBack();
     this.play?.destroy();
     clear(this.root);

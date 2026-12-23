@@ -23,14 +23,23 @@ import type { AppContext } from './app-context.ts';
  * currently chosen on the menu. Pink rows are used up, green rows have been
  * released back — long-click a pink row to release it.
  */
-export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
+export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | null = null): HTMLElement {
   const screen = el('div', { class: 'screen' });
   let level = initial;
   const variants = { ...ctx.settings.variants };
 
-  const back = el('button', { class: 'iconbtn', 'aria-label': 'Back' });
+  /** Back to the puzzle this was opened from, or to the menu. */
+  const leave = (): void => {
+    if (from === null) ctx.goMenu();
+    else ctx.playPuzzle(from);
+  };
+
+  const back = el('button', {
+    class: 'iconbtn',
+    'aria-label': from === null ? 'Back' : `Back to ${formatPuzzleId(from)}`,
+  });
   back.append(el('i'), el('i'), el('i'));
-  back.addEventListener('click', () => ctx.goMenu());
+  back.addEventListener('click', leave);
 
   /*
    * Both halves of the screen are on show at once: the unfinished games and
@@ -277,8 +286,12 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
     );
   });
 
-  const done = el('button', { class: 'btn wide' }, 'Back to levels');
-  done.addEventListener('click', () => ctx.goMenu());
+  const done = el(
+    'button',
+    { class: 'btn wide' },
+    from === null ? 'Back to levels' : `Back to ${formatPuzzleId(from)}`,
+  );
+  done.addEventListener('click', leave);
 
   unfinishedTab.addEventListener('click', () => {
     showUnfinished = !showUnfinished;

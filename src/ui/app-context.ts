@@ -21,7 +21,8 @@ export interface AppContext {
   /** Repaint the board in place, e.g. after a highlighting setting changes. */
   refreshBoard(): void;
   goMenu(): void;
-  goStats(level: Level): void;
+  /** `from` is the puzzle it was opened from, so Back can return to it. */
+  goStats(level: Level, from?: PuzzleId): void;
   openHelp(): void;
   openSettings(): void;
   playPuzzle(id: PuzzleId): void;

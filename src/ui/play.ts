@@ -914,7 +914,11 @@ export class PlayScreen {
       { label: 'Share this puzzle', run: () => this.shareLink() },
       { label: 'Pause', run: () => this.pause() },
       { label: 'Settings', run: () => this.ctx.openSettings() },
-      { label: 'Stats', run: () => this.ctx.goStats(this.game.puzzle.difficulty as Level) },
+      {
+        label: 'Stats',
+        // With the puzzle, so that leaving Stats comes back to it.
+        run: () => this.ctx.goStats(this.game.puzzle.difficulty as Level, this.game.id),
+      },
       { label: 'Help', run: () => this.ctx.openHelp() },
       { label: 'Main menu', run: () => { this.stop(); this.ctx.goMenu(); } },
     ]);
