@@ -680,7 +680,7 @@ export class PlayScreen {
             `${this.game.checks} check${this.game.checks === 1 ? '' : 's'}`,
         ),
         this.techniqueReport(),
-        el('div', { class: 'actions', style: 'grid-template-columns: 1fr 1fr' }, menu, again),
+        el('div', { class: 'actions' }, menu, again),
       );
       // Low on the screen and over a clear backdrop: the grid you have just
       // finished is worth a look, and dimming it to announce that you finished

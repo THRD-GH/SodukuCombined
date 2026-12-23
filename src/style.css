@@ -2168,6 +2168,12 @@ body.has-bg .screen {
   text-align: center;
 }
 
+/* Main menu and Next puzzle, side by side. In a column beside the board there
+   is no room for that, and responsive.css puts them under each other. */
+.won .actions {
+  grid-template-columns: 1fr 1fr;
+}
+
 /* What the puzzle needed of you, on the win screen. */
 .summary.techniques {
   color: var(--mark);
@@ -2320,7 +2326,7 @@ body.has-bg .screen {
  * beside the buttons than above them; narrower than that is the rule further
  * down, where the board gives way instead.
  */
-@media (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
+@media (max-height: 789.98px) and (min-aspect-ratio: 11 / 10) {
   #app {
     align-items: flex-start;
   }

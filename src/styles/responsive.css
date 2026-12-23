@@ -22,7 +22,7 @@
  * The controls are capped: given a free run they grew wider than the board
  * they serve, which is the wrong way round.
  */
-@media (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
+@media (max-height: 789.98px) and (min-aspect-ratio: 11 / 10) {
   #app {
     align-items: flex-start;
   }
@@ -128,18 +128,31 @@
   }
 
   /*
-   * The orientation says which way round the numbers and the tools are where
-   * the two stand side by side, and beside the board they do not: the numbers
-   * are above the tools whichever way it is set. So the mirroring that goes
-   * with it is undone here, strip by strip.
+   * Inside the column the numbers have no side to be on, so the orientation
+   * says nothing here. What mirrors follows the side of the board instead:
+   * New, Restart, the clock and Pause belong out at the edge of the screen,
+   * whichever side that is, and so do CLEAR and the undo pair.
    */
-  :root[data-keypad='right'] .screen.play .controls .actions {
+  :root[data-beside='left'] .controls .actions {
     direction: ltr;
   }
 
-  :root[data-keypad='right'] .screen.play .under-keys,
-  :root[data-keypad='right'] .screen.play .under-actions {
+  :root[data-beside='right'] .controls .actions {
+    direction: rtl;
+  }
+
+  :root[data-beside='right'] .controls .actions > * {
+    direction: ltr;
+  }
+
+  :root[data-beside='left'] .under-keys,
+  :root[data-beside='left'] .under-actions {
     flex-direction: row;
+  }
+
+  :root[data-beside='right'] .under-keys,
+  :root[data-beside='right'] .under-actions {
+    flex-direction: row-reverse;
   }
 
   /*
@@ -154,6 +167,40 @@
   :root[data-beside='left'] .panel.hint,
   :root[data-beside='left'] .panel.won {
     justify-self: start;
+  }
+
+  /*
+   * The board's width and the margin left outside the column, for the panels
+   * that hang off the body rather than off the screen and so cannot read the
+   * screen's own `--board`.
+   */
+  :root {
+    --board-beside: min(calc(100dvh - 16px), calc(100vw - 336px), 720px);
+    --outside-column: max(8px, calc((100vw - var(--board-beside) - 272px) / 2));
+  }
+
+  /*
+   * The puzzle is solved and the keypad is dead, so the win panel takes the
+   * column and the board that took all that work stays in sight. The column's
+   * own width, in the column's own place, with the two buttons under each
+   * other to fit it.
+   */
+  .overlay.bottom-sheet {
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .overlay.bottom-sheet .panel.won {
+    width: 264px;
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    margin-inline: var(--outside-column);
+    overflow-y: auto;
+  }
+
+  .won .actions {
+    grid-template-columns: 1fr;
+    gap: 5px;
   }
 
   /* In a column this is a share of the height. The digits get the larger part:
@@ -222,7 +269,7 @@
  * rather than deciphered. Killer uses the same numbers, so that the two games
  * look like one.
  */
-@media (min-height: 561px) and (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
+@media (min-height: 560.02px) and (max-height: 789.98px) and (min-aspect-ratio: 11 / 10) {
   .screen.play {
     gap: 14px;
   }
@@ -286,7 +333,7 @@
  * Not on a phone held upright: there the board is as wide as the screen and
  * the page has always scrolled a little rather than shrink the grid.
  */
-@media (min-width: 561px) and (max-height: 790px) and (max-aspect-ratio: 11 / 10) {
+@media (min-width: 560.02px) and (max-height: 789.98px) and (max-aspect-ratio: 11 / 10) {
   .screen.play > .board {
     width: min(100%, calc(100dvh - 287px));
     align-self: center;
@@ -311,8 +358,13 @@
  * the picker left, the difficulty row right, the title bar across the top and
  * Resume across the bottom — with the hero and the build stamp dropped: the
  * bar already says what this is.
+ *
+ * Lower than the play screen's own limit, and for the same reason: the one
+ * column needs 674px with a game parked, a little more with a background
+ * picture, so it is left alone until the window is under 713px. Killer and
+ * Solduku change at the same height.
  */
-@media (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
+@media (max-height: 712.98px) and (min-aspect-ratio: 11 / 10) {
   .screen.menu {
     max-width: none;
     width: 100%;
@@ -387,7 +439,7 @@
  * the column is capped and centred, as the one-column page is in a tall
  * window.
  */
-@media (min-height: 561px) and (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
+@media (min-height: 560.02px) and (max-height: 712.98px) and (min-aspect-ratio: 11 / 10) {
   .screen.menu {
     max-width: 860px;
     margin: 0 auto;
