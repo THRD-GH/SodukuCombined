@@ -1,5 +1,5 @@
 import { el } from '../kit/dom.ts';
-import { lastPress } from './pointer.ts';
+import { lastPress, takePress } from './pointer.ts';
 
 /**
  * Opens a modal panel. `build` receives a close callback so the content can
@@ -217,7 +217,12 @@ export function openOverlay(
     // panel never gets this far, and anything that does is a deliberate tap
     // outside it — which means what it means, however soon it came.
     backdrop.addEventListener('pointerdown', (e) => {
-      if (e.target === backdrop) close();
+      if (e.target !== backdrop) return;
+      // The finger is still down. Its click comes once the panel is gone, and
+      // would press whatever lies there on the page behind: closing Help with
+      // a tap beside it could open Settings.
+      takePress(backdrop);
+      close();
     });
   }
   document.addEventListener('keydown', onKey, true);
@@ -228,13 +233,22 @@ export function openOverlay(
 
 let toastTimer: number | undefined;
 
-export function toast(message: string): void {
+/** How long a toast stays. Long enough to read a short line. */
+const TOAST_MS = 2200;
+
+/**
+ * A line at the foot of the screen.
+ *
+ * `ms` is for the few messages that tell the player something was lost, where
+ * 2.2 seconds is not long enough to take it in.
+ */
+export function toast(message: string, ms = TOAST_MS): void {
   document.querySelector('.toast')?.remove();
   // A status region, so the message is spoken as well as shown.
   const node = el('div', { class: 'toast', role: 'status', 'aria-live': 'polite' }, message);
   document.body.append(node);
   if (toastTimer !== undefined) clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => node.remove(), 2200);
+  toastTimer = window.setTimeout(() => node.remove(), ms);
 }
 
 /** Yes/no panel used for the destructive actions (restart, reset a level). */

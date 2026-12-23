@@ -61,6 +61,11 @@ let lastPointer = -Infinity;
 /** The control whose press has been dealt with, until the next press. */
 let dealtWith: HTMLElement | null = null;
 
+/** This press is dealt with: the click that follows it goes nowhere outside `node`. */
+export const takePress = (node: HTMLElement): void => {
+  dealtWith = node;
+};
+
 const early = { capture: true, passive: true };
 window.addEventListener(
   'pointerdown',
