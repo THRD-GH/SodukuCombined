@@ -41,10 +41,15 @@ import { buildStats } from './ui/stats.ts';
 import type { AppContext } from './ui/app-context.ts';
 import { openFirstGameTutorial } from './ui/tutorial.ts';
 
-/** The browser chrome colour that matches each board, for the PWA title bar. */
+/**
+ * The browser chrome colour for each theme: the page's own background, so the
+ * bar above the game is the same colour as the game. These were a shade off
+ * in day and night, which on a phone shows as a seam across the top.
+ * Kept in step with --bg in style.css.
+ */
 const THEME_COLOUR: Record<Theme, string> = {
-  night: '#0a0d10',
-  day: '#dfe4e9',
+  night: '#111c2b',
+  day: '#f4efe5',
   contrast: '#000000',
 };
 
