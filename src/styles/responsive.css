@@ -312,6 +312,21 @@
     );
   }
 
+  /*
+   * Two buttons the band above makes thin, because a thin button is right in
+   * a keypad column on a phone held sideways and wrong anywhere else: Resume,
+   * which is the first thing a returning player looks for, and the pair in
+   * the win panel. Both as tall as Play random and Play # beside them, with
+   * room to spare at the foot of the page either way.
+   */
+  .screen.menu > .actions .btn {
+    padding: 10px 8px;
+  }
+
+  .won .actions .btn {
+    padding: 9px 8px;
+  }
+
   /* The bar has room to be itself here, and a clock past an hour to hold. */
   .screen.play > .titlebar {
     min-height: 42px;
@@ -468,4 +483,5 @@
   .screen.menu .dial {
     width: min(100%, 132px);
   }
+
 }
