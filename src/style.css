@@ -2310,7 +2310,17 @@ body.has-bg .screen {
  * square by being given the same value for width and height, worked out from
  * whichever of the two runs out first.
  */
-@media (orientation: landscape) and (max-height: 560px) {
+/*
+ * Buttons beside the board, not under it.
+ *
+ * Height is what runs out first: the full-size board with everything under it
+ * needs 790px, which a laptop window rarely has. Below that the controls move
+ * to a column beside the board, the layout a phone held sideways has always
+ * used. Wider than 1.1 times its height, or the board would come out smaller
+ * beside the buttons than above them; narrower than that is the rule further
+ * down, where the board gives way instead.
+ */
+@media (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
   #app {
     align-items: flex-start;
   }

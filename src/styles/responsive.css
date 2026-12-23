@@ -8,18 +8,21 @@
 }
 
 /*
- * Side by side only when the window is genuinely short: a phone or a tablet
- * held landscape, where stacking would push the controls off the bottom of the
- * screen. A desktop window is landscape too, but it has height to spare, and
- * there the board belongs above the controls exactly as it does in portrait.
+ * Side by side when the window is short: a phone or a tablet held landscape,
+ * and a laptop window too. Stacked, the full-size board with everything under
+ * it needs 790px of height, and a laptop rarely has that; below 790px the
+ * controls move into a column beside the board, where the height the bar and
+ * the keys would have taken goes to the grid instead. A tall window keeps the
+ * buttons under the board, which is where they belong.
  *
- * Height is the scarce thing here, so the board takes the full height of the
- * screen and the title bar moves into the column beside it, above the keys —
- * every pixel the bar would have taken across the top is a pixel the grid gets
- * instead. And the controls are capped: given a free run they grew wider than
- * the board they serve, which is the wrong way round.
+ * Wider than 1.1 times its height: narrower than that the board would come out
+ * smaller beside the buttons than above them, so it stays stacked and gives
+ * way instead (the rule after this one).
+ *
+ * The controls are capped: given a free run they grew wider than the board
+ * they serve, which is the wrong way round.
  */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
   #app {
     align-items: flex-start;
   }
@@ -170,16 +173,112 @@
   .under-keys {
     flex: 0 0 34px;
   }
+
+  /*
+   * With a background picture the screen is a framed mat: 10px of margin top
+   * and bottom and a 2px border round it. The board gives that back, or the
+   * page scrolls by exactly the height of the frame.
+   */
+  body.has-bg .screen.play {
+    height: calc(100dvh - 24px);
+    --board: min(calc(100dvh - 44px), calc(100vw - 356px), 720px);
+  }
 }
 
 /*
- * The home screen held landscape on a phone: a 375px-tall window shows a
- * hero and half a picker of the portrait column, and the rest is scroll.
- * Two-up instead — the picker left, the difficulty row right, the title
- * bar across the top and Resume across the bottom — with the hero and the
- * build stamp dropped: the bar already says what this is.
+ * The same layout on a laptop, in the sizes it has room for. Everything above
+ * is written for a phone held sideways, where 17px digits and a 34px strip are
+ * all that fits; a window 560 to 790px high has half as much again to give, so
+ * the digits, the tool names and the clock come up to a size that is read
+ * rather than deciphered. Killer uses the same numbers, so that the two games
+ * look like one.
  */
-@media (orientation: landscape) and (max-height: 560px) {
+@media (min-height: 561px) and (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
+  .screen.play {
+    gap: 14px;
+  }
+
+  .key {
+    font-size: 26px;
+  }
+
+  .key .count {
+    font-size: 12px;
+  }
+
+  .key.clear {
+    font-size: 16px;
+  }
+
+  .controls .actions .btn {
+    font-size: 15px;
+  }
+
+  .titlebar.with-clock .timer {
+    font-size: 15px;
+  }
+
+  .under-keys {
+    flex: 0 0 40px;
+  }
+
+  /*
+   * A hint names cells, so it should not sit on them. Beside the board there
+   * is the keypad column and the margin outside it, which is where the panel
+   * goes, as wide as that space allows. The expression is the board's own
+   * width above, taken off the window: there is no variable to borrow, since
+   * the panel hangs off the body rather than the screen.
+   */
+  .panel.hint {
+    justify-self: end;
+    max-width: min(
+      390px,
+      calc((100vw - min(calc(100dvh - 16px), calc(100vw - 336px), 720px) - 278px) / 2 + 262px)
+    );
+  }
+
+  /* Keypad on the left: the free space is on that side. */
+  :root[data-keypad='left'] .panel.hint {
+    justify-self: start;
+  }
+}
+
+/*
+ * Short and nearly square: half a laptop screen, a tablet held sideways in a
+ * window. There is no room for a column beside the board, so the buttons stay
+ * under it and the board gives way until the last of them is in sight. 287px
+ * is what the bar, the keys, the gaps and the page padding take under it.
+ *
+ * Not on a phone held upright: there the board is as wide as the screen and
+ * the page has always scrolled a little rather than shrink the grid.
+ */
+@media (min-width: 561px) and (max-height: 790px) and (max-aspect-ratio: 11 / 10) {
+  .screen.play > .board {
+    width: min(100%, calc(100dvh - 287px));
+    align-self: center;
+  }
+
+  /* The frame round a background picture takes 24px more. */
+  body.has-bg .screen.play > .board {
+    width: min(100%, calc(100dvh - 311px));
+  }
+
+  /* The hero is the first thing to go here: the bar already says what this
+     is, and the puzzle pickers are what the page is for. */
+  .screen.menu > .hero {
+    display: none;
+  }
+}
+
+/*
+ * The home screen in a short window: on a phone held landscape a 375px-tall
+ * window shows a hero and half a picker of the portrait column, and on a
+ * laptop at 600px the Resume button falls below the edge. Two-up instead —
+ * the picker left, the difficulty row right, the title bar across the top and
+ * Resume across the bottom — with the hero and the build stamp dropped: the
+ * bar already says what this is.
+ */
+@media (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
   .screen.menu {
     max-width: none;
     width: 100%;
@@ -245,5 +344,41 @@
 
   .screen.menu > .actions {
     grid-column: 1 / -1;
+  }
+}
+
+/*
+ * The same two columns on a laptop. Run the full width of a 1366px window the
+ * page is mostly empty paper with a thin band of controls along the top, so
+ * the column is capped and centred, as the one-column page is in a tall
+ * window.
+ */
+@media (min-height: 561px) and (max-height: 790px) and (min-aspect-ratio: 11 / 10) {
+  .screen.menu {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /*
+   * The hero and the build stamp stay: they go on a phone because a 375px
+   * window has nothing to spare, and here there is room for the page to look
+   * like itself. The hero sits across the top, above the two columns.
+   */
+  .screen.menu > .hero {
+    display: block;
+    grid-column: 1 / -1;
+  }
+
+  .screen.menu > .build-stamp {
+    display: block;
+    grid-column: 1 / -1;
+  }
+
+  .screen.menu .game-preview .board-preview {
+    width: min(100%, 210px);
+  }
+
+  .screen.menu .dial {
+    width: min(100%, 132px);
   }
 }
