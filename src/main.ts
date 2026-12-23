@@ -2,7 +2,7 @@ import './kit/updates.css';
 import './style.css';
 import './styles/responsive.css';
 import type { Level, PuzzleId, Variants } from './core/types.ts';
-import { formatPuzzleId, parseVariantCode, variantLabel } from './core/types.ts';
+import { formatPuzzleId, parseVariantCode, variantCode, variantLabel } from './core/types.ts';
 import { getPuzzle, prefetch } from './game/generate.ts';
 import { registerServiceWorker } from './kit/updates.ts';
 import { keepScreenAwake } from './kit/wakelock.ts';
@@ -271,14 +271,56 @@ class App implements AppContext {
     openSettings(this);
   }
 
-  playRandom(variants: Variants, level: Level): void {
+  /**
+   * The puzzle prepared while the last one was being played, where it still
+   * stands, and a fresh pick where it does not.
+   *
+   * One number, chosen once. The preparing used to take the lowest unplayed
+   * number and the dealing to take one at random, so the puzzle made in
+   * advance was almost never the one dealt and the wait came back every time.
+   */
+  private nextUp: PuzzleId | null = null;
+
+  private pickNext(variants: Variants, level: Level): PuzzleId | null {
     const pool = unplayedNumbers(this.history, variants, level, this.poolSize);
+    if (pool.length === 0) return null;
+    const ready = this.nextUp;
+    if (
+      ready !== null &&
+      ready.level === level &&
+      variantCode(ready.variants) === variantCode(variants) &&
+      pool.includes(ready.number)
+    ) {
+      return ready;
+    }
+    return { variants, level, number: pool[Math.floor(Math.random() * pool.length)] };
+  }
+
+  /** Choose the one after this, and make it while this one is being played. */
+  private prepareNext(id: PuzzleId): void {
+    const pool = unplayedNumbers(this.history, id.variants, id.level, this.poolSize).filter(
+      (n) => n !== id.number,
+    );
     if (pool.length === 0) {
+      this.nextUp = null;
+      return;
+    }
+    this.nextUp = {
+      variants: id.variants,
+      level: id.level,
+      number: pool[Math.floor(Math.random() * pool.length)],
+    };
+    prefetch(this.nextUp);
+  }
+
+  playRandom(variants: Variants, level: Level): void {
+    const id = this.pickNext(variants, level);
+    if (id === null) {
       toast('Every puzzle in this pool has been played. Release some in Stats.');
       return;
     }
-    const number = pool[Math.floor(Math.random() * pool.length)];
-    this.playPuzzle({ variants, level, number });
+    this.nextUp = null;
+    this.playPuzzle(id);
   }
 
   playPuzzle(id: PuzzleId): void {
@@ -306,12 +348,7 @@ class App implements AppContext {
       .then((puzzle) => {
         close();
         this.startGame(new Game(id, puzzle));
-        const pool = unplayedNumbers(this.history, id.variants, id.level, this.poolSize).filter(
-          (n) => n !== id.number,
-        );
-        if (pool.length > 0) {
-          prefetch({ variants: id.variants, level: id.level, number: pool[0] });
-        }
+        this.prepareNext(id);
       })
       .catch((err: unknown) => {
         close();
