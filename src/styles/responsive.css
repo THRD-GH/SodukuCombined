@@ -156,17 +156,22 @@
   }
 
   /*
-   * A hint names cells and the win panel hides the board, so both stand on
-   * the keypad's side, over the buttons rather than over the grid.
+   * The win panel hides the board, so it stands on the keypad's side, over the
+   * buttons rather than over the grid. A hint goes there too, by itself
+   * (keep-clear.ts).
    */
-  .panel.hint,
   .panel.won {
     justify-self: end;
   }
 
-  :root[data-beside='left'] .panel.hint,
   :root[data-beside='left'] .panel.won {
     justify-self: start;
+  }
+
+  /* A hint has the height of the window beside the board, less the page's own
+     8px or what the phone keeps for itself. */
+  .overlay.hint-sheet {
+    padding-block: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-bottom, 0px));
   }
 
   /*
@@ -296,20 +301,6 @@
 
   .under-keys {
     flex: 0 0 40px;
-  }
-
-  /*
-   * A hint names cells, so it should not sit on them at all. Beside the board
-   * there is the keypad column and the margin outside it, and on a laptop
-   * that is enough room for the whole panel. The expression is the board's
-   * own width above, taken off the window: there is no variable to borrow,
-   * since the panel hangs off the body rather than the screen.
-   */
-  .panel.hint {
-    max-width: min(
-      390px,
-      calc((100vw - min(calc(100dvh - 16px), calc(100vw - 336px), 720px) - 278px) / 2 + 262px)
-    );
   }
 
   /*

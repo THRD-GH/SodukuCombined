@@ -43,6 +43,11 @@ export class Board {
     this.digitFocus = digit === this.digitFocus ? 0 : digit;
   }
 
+  /** The cells as they stand on the page, for whoever has to measure them. */
+  nodesOf(cells: number[]): HTMLElement[] {
+    return cells.map((cell) => this.cells[cell].root);
+  }
+
   /** Draw attention to the cells a hint concerns. Pass [] to clear. */
   spotlight(cells: number[]): void {
     // Clearing an already-clear spotlight is the common case — every move

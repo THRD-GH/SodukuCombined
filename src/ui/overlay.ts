@@ -90,9 +90,7 @@ export function openOverlay(
   const opened = performance.now();
   const origin = lastPress();
   let guarded = true;
-  window.setTimeout(() => {
-    guarded = false;
-  }, TAP_GUARD_MS);
+  let pressedHere = false;
 
   const belongsToOpeningGesture = (e: PointerEvent): boolean => {
     if (origin === null) return false;
@@ -114,6 +112,7 @@ export function openOverlay(
       // Judged press by press for as long as the window lasts, rather than
       // spent on the first one: a nervous triple-press puts three of them on
       // the panel, and all three belong to the gesture, not to the panel.
+      pressedHere = true;
       if (!guarded) return;
       if (!belongsToOpeningGesture(e)) return;
       e.preventDefault();
@@ -128,6 +127,22 @@ export function openOverlay(
       };
       window.addEventListener('click', eatClick, true);
       window.setTimeout(() => window.removeEventListener('click', eatClick, true), TAP_GUARD_MS);
+    },
+    true,
+  );
+
+  /*
+   * A finger's click comes after it has lifted, and lands on whatever is there
+   * by then: a panel opened as the finger lifted would have the button under it
+   * pressed. A click with no press in the panel before it is that one. Enter
+   * and a screen reader's press have no pointer either, and say so in `detail`.
+   */
+  backdrop.addEventListener(
+    'click',
+    (e) => {
+      if (!guarded || pressedHere || e.detail === 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
     },
     true,
   );
@@ -227,6 +242,13 @@ export function openOverlay(
   }
   document.addEventListener('keydown', onKey, true);
   document.body.append(backdrop);
+  // Counted from the first frame that shows the panel. Laying it out can take a
+  // good part of that time on a phone, and the finger does not wait for it.
+  requestAnimationFrame(() => {
+    window.setTimeout(() => {
+      guarded = false;
+    }, TAP_GUARD_MS);
+  });
   panel.focus({ preventScroll: true });
   return close;
 }
