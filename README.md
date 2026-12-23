@@ -89,3 +89,12 @@ node tools/smoke.ts
 Generates a spread of puzzles across variant combinations and levels and
 checks the invariants: valid layouts, unique solution, solution satisfies
 every unit, deterministic rebuild.
+
+## Game state checks
+
+```bash
+node tools/state-test.ts
+```
+
+The rules that no screenshot would show: what a restart leaves behind, what a
+finish stores, what counts as a wrong entry. Runs in a second.
