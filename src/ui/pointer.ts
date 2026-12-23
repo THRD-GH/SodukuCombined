@@ -55,15 +55,52 @@ const CLICK_AFTER_POINTER_MS = 1000;
  * itself — see the guard in overlay.ts.
  */
 let lastDown: { x: number; y: number; at: number } | null = null;
+
+/** When a finger or a mouse last touched anything on the page. */
+let lastPointer = -Infinity;
+/** The control whose press has been dealt with, until the next press. */
+let dealtWith: HTMLElement | null = null;
+
+const early = { capture: true, passive: true };
 window.addEventListener(
   'pointerdown',
   (e) => {
     lastDown = { x: e.clientX, y: e.clientY, at: performance.now() };
+    lastPointer = performance.now();
+    dealtWith = null;
   },
-  { capture: true, passive: true },
+  early,
+);
+window.addEventListener(
+  'pointerup',
+  () => {
+    lastPointer = performance.now();
+  },
+  early,
 );
 
 export const lastPress = (): { x: number; y: number; at: number } | null => lastDown;
+
+/** A finger's or a mouse's click. A key and a screen reader send 0 for `detail`. */
+const fromPointer = (e: MouseEvent): boolean =>
+  e.detail !== 0 && performance.now() - lastPointer < CLICK_AFTER_POINTER_MS;
+
+/*
+ * bindTap acts as the finger lifts, and the browser's click comes after that,
+ * to whatever is under the finger by then. If the tap has opened a puzzle or a
+ * panel, that is a button nobody has pressed: tapping a game in Stats pressed
+ * Hint, Check or Undo wherever one of them came up under the finger. The click
+ * stops here.
+ */
+window.addEventListener(
+  'click',
+  (e) => {
+    if (dealtWith === null || !fromPointer(e) || dealtWith.contains(e.target as Node)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  },
+  true,
+);
 
 /** How stale the first of two taps may be and still count as a double-click. */
 const DOUBLE_WINDOW_MS = 900;
@@ -107,9 +144,6 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     return typeof asked === 'function' ? asked() : asked;
   };
 
-  /** When a finger or a mouse last touched this control. */
-  let lastPointer = -Infinity;
-
   const cancel = (): void => {
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -118,7 +152,6 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   };
 
   target.addEventListener('pointerdown', (e) => {
-    lastPointer = performance.now();
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     downIndex = index(e);
     if (downIndex < 0) return;
@@ -133,7 +166,9 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   });
 
   target.addEventListener('pointerup', (e) => {
-    lastPointer = performance.now();
+    // This press is ours, so the click the browser makes of it goes no
+    // further than this control.
+    dealtWith = target;
     cancel();
     if (longFired) {
       // Swallow the click that follows a long-press, and the gesture with it.
@@ -208,7 +243,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
    * been dealt with already and is left alone.
    */
   target.addEventListener('click', (e) => {
-    if (performance.now() - lastPointer < CLICK_AFTER_POINTER_MS) return;
+    if (fromPointer(e)) return;
     const i = index(e);
     if (i >= 0) opts.onTap?.(i);
   });
