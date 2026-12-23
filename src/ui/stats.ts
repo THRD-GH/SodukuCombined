@@ -193,9 +193,21 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
       if (!rec) continue;
       any = true;
 
+      const release = (): void => {
+        ctx.history = releasePuzzle(ctx.history, id);
+        saveHistory(ctx.history);
+        draw();
+        toast(`${formatPuzzleId(id)} released`);
+      };
+
       const row = el(
-        'div',
-        { class: `statrow ${rec.released ? 'released' : 'locked'}` },
+        'button',
+        {
+          class: `statrow ${rec.released ? 'released' : 'locked'}`,
+          'aria-label': rec.released
+            ? `${formatPuzzleId(id)}, already released`
+            : `Put ${formatPuzzleId(id)} back in the pool`,
+        },
         el(
           'span',
           {},
@@ -209,14 +221,22 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
         el('span', { class: 'when' }, `${rec.checks ?? 0}c`),
       );
 
+      /*
+       * A tap asks before it releases, where the hold simply did it. The hold
+       * was the only way in, so a keyboard and a screen reader could not
+       * release a puzzle at all; the question is what replaces the deliberate
+       * gesture. A hold still does it at once.
+       */
       bindTap(row, {
-        onTap: () =>
-          toast(rec.released ? 'Already released. Tap the level to play.' : 'Hold to release'),
+        onTap: () => {
+          if (rec.released) {
+            toast('Already released. Tap the level to play.');
+            return;
+          }
+          confirmDialog(`Put ${formatPuzzleId(id)} back in the pool?`, release, 'Put it back');
+        },
         onLong: () => {
-          ctx.history = releasePuzzle(ctx.history, id);
-          saveHistory(ctx.history);
-          draw();
-          toast(`${formatPuzzleId(id)} released`);
+          if (!rec.released) release();
         },
       });
       rows.append(row);
