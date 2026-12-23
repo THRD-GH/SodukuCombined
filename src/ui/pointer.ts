@@ -32,6 +32,12 @@ export interface TapOptions {
 const DEFAULT_LONG_MS = 450;
 
 /**
+ * The browser sends its click straight after the finger lifts. One that comes
+ * later than this, or with no finger before it, is a press of another kind.
+ */
+const CLICK_AFTER_POINTER_MS = 1000;
+
+/**
  * Where the finger last landed, anywhere in the app.
  *
  * A panel that opens under the finger needs to know what the finger was doing a
@@ -85,6 +91,9 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
 
   const index = (e: Event): number => (indexOf ? indexOf(e) : 0);
 
+  /** When a finger or a mouse last touched this control. */
+  let lastPointer = -Infinity;
+
   const cancel = (): void => {
     if (timer !== undefined) {
       clearTimeout(timer);
@@ -93,6 +102,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   };
 
   target.addEventListener('pointerdown', (e) => {
+    lastPointer = performance.now();
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     downIndex = index(e);
     if (downIndex < 0) return;
@@ -107,6 +117,7 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
   });
 
   target.addEventListener('pointerup', (e) => {
+    lastPointer = performance.now();
     cancel();
     if (longFired) {
       // Swallow the click that follows a long-press, and the gesture with it.
@@ -170,6 +181,20 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
 
     recentTaps.length = 0;
     (opts.onDouble ?? opts.onLong)?.(i);
+  });
+
+  /*
+   * A press with no finger or mouse behind it: Enter or Space on a focused
+   * button, or a screen reader's press. The browser sends a click for those
+   * and no pointer events at all, so nothing above hears them, and every
+   * control built this way — the keypad, CLEAR, Hint, undo, redo, Play Random
+   * — was dead to a keyboard. The click that follows a finger or a mouse has
+   * been dealt with already and is left alone.
+   */
+  target.addEventListener('click', (e) => {
+    if (performance.now() - lastPointer < CLICK_AFTER_POINTER_MS) return;
+    const i = index(e);
+    if (i >= 0) opts.onTap?.(i);
   });
 
   // A long-press on touch would otherwise raise the text-selection menu.

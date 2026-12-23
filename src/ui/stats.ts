@@ -100,7 +100,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
     unfinishedSummary.textContent =
       games.length === 0
         ? 'No unfinished games. Every puzzle you have opened is solved.'
-        : `${games.length} unfinished ${games.length === 1 ? 'game' : 'games'}. Hold one to pick it up.`;
+        : `${games.length} unfinished ${games.length === 1 ? 'game' : 'games'}. Tap one to pick it up.`;
 
     clear(unfinishedRows);
     for (const { id, record } of games) {
@@ -121,24 +121,17 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
           touched === undefined ? '' : timeAgo(touched),
         ),
         el('span', { class: 'when' }, `${record.hints ?? 0}h ${record.checks ?? 0}c`),
-        el('span', { class: 'hold' }, 'hold'),
+        el('span', { class: 'hold' }, 'open'),
       );
       /*
-       * Held, not tapped. These rows sit right next to the reset crosses in a
-       * scrolling list, and a stray tap while scrolling would drop you into a
-       * puzzle you did not mean to open — the same reason the rest of the
-       * screen guards its actions this way.
+       * A tap opens it, the same as the list on the main page. It used to ask
+       * for a hold, against a stray tap while scrolling past the reset
+       * crosses, and the two lists then said different things about the same
+       * row. A hold still opens it, for the fingers that learnt the old way.
        */
       bindTap(row, {
-        onTap: () => toast('Hold to resume'),
+        onTap: () => ctx.playPuzzle(id),
         onLong: () => ctx.playPuzzle(id),
-      });
-      // A keyboard has no long press; Enter or Space means what it says.
-      row.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          ctx.playPuzzle(id);
-        }
       });
 
       const drop = el(
