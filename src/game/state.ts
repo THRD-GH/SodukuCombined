@@ -287,12 +287,22 @@ export class Game {
     return true;
   }
 
+  /**
+   * Back to the puzzle as it was dealt, from anywhere: half played, or solved.
+   *
+   * Nothing is recorded and the two stacks go with the board. A restart used
+   * to be a move like any other, so one Undo brought the whole old grid back
+   * — on a solved puzzle, the finished grid with the clock at zero, which is
+   * neither the game that was played nor the one just started.
+   */
   restart(): void {
-    this.record(Array.from({ length: CELLS }, (_, i) => i));
     this.values = [...this.puzzle.givens];
     this.pencils.fill(0);
     this.errors.clear();
+    this.history.length = 0;
+    this.future.length = 0;
     this.completed = false;
+    this.elapsedMs = 0;
     this.hints = 0;
     this.checks = 0;
   }

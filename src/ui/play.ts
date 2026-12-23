@@ -236,12 +236,7 @@ export class PlayScreen {
 
     const restart = el('button', { class: 'btn session' }, 'Restart');
     restart.addEventListener('click', () =>
-      confirmDialog('Clear every entry and start this puzzle again?', () => {
-        this.game.restart();
-        this.game.elapsedMs = 0;
-        this.board.spotlight([]);
-        this.render();
-      }, 'Restart'),
+      confirmDialog('Clear every entry and start this puzzle again?', () => this.doRestart(), 'Restart'),
     );
 
     const next = el('button', { class: 'btn session' }, 'New');
@@ -383,6 +378,29 @@ export class PlayScreen {
     if (this.game.selected < 0) return;
     this.game.clearCell(this.game.selected);
     this.afterMove();
+  }
+
+  /**
+   * Start this puzzle again, whether it is half played or already solved.
+   *
+   * After a win the screen is a finished one: the clock stopped, the save
+   * cleared, the fireworks possibly still going. All of that has to be put
+   * back or the restarted puzzle runs with a dead clock, saves nothing, and
+   * records a best time of 00:00 the moment it is solved again. The save is
+   * written here and not in 400 ms, because restarting and leaving at once is
+   * exactly the case that used to bring the old entries back.
+   */
+  private doRestart(): void {
+    this.stopFireworks?.();
+    this.stopFireworks = null;
+    this.game.restart();
+    this.board.spotlight([]);
+    this.board.focusDigit(0);
+    this.recentTaps.length = 0;
+    this.render();
+    this.start();
+    this.scheduleSave();
+    this.flushSave();
   }
 
   private doCheck(): void {

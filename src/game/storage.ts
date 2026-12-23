@@ -206,9 +206,13 @@ function onlyRecords(stored: unknown): History {
   if (typeof stored !== 'object' || stored === null) return {};
   const history = stored as History;
   const bad = Object.keys(history).filter((id) => !isRecord(history[id]));
-  if (bad.length === 0) return history;
-  const clean = { ...history };
+  const clean = bad.length === 0 ? history : { ...history };
   for (const id of bad) delete clean[id];
+  // And a best time of 00:00 stored by an older version, where a restart left
+  // the clock standing. The puzzle stays solved; the next solve sets the time.
+  for (const [id, rec] of Object.entries(clean)) {
+    if (rec.bestMs === 0) clean[id] = { ...rec, bestMs: undefined, bestAt: undefined };
+  }
   return clean;
 }
 
@@ -480,7 +484,14 @@ export function markFinished(
 ): History {
   const key = formatPuzzleId(id);
   const rec = history[key] ?? { finished: false, released: false };
-  if (rec.bestMs === undefined || ms < rec.bestMs) {
+  /*
+   * A solve in no time at all is not a time. It meant a restarted puzzle whose
+   * clock had never been started, and the 00:00 it stored could never be
+   * beaten: every later solve was slower, so the puzzle kept a best time it
+   * had never been played in.
+   */
+  const faster = ms > 0 && (rec.bestMs === undefined || ms < rec.bestMs);
+  if (faster) {
     history[key] = { ...rec, finished: true, released: false, bestMs: ms, bestAt: now, hints, checks };
   } else {
     history[key] = { ...rec, finished: true, released: false };
