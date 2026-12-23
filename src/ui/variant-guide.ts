@@ -65,7 +65,7 @@ const PAGES: VariantPage[] = [
   {
     title: 'Mix them',
     lesson:
-      'Any combination can be on at once, and every rule in play applies together. An X · Jigsaw · Hyper · Colour cell can answer to seven groups at a time. Each mix is its own pool of numbered puzzles at every level, the pips beside the name say how much game you have dialled up, and the peer highlight always shows exactly what the selected cell can see.',
+      'Any combination can be on at once, and every rule in play applies together. An X · Jigsaw · Hyper · Colour cell can answer to seven groups at a time. Each mix is its own pool of numbered puzzles at every level, the pips beside the name say how many rules are in play, and the peer highlight always shows exactly what the selected cell can see.',
     show: { x: true, percent: false, jigsaw: true, hyper: true, colour: true },
     caption: 'X · Jigsaw · Hyper · Colour, all at once.',
   },

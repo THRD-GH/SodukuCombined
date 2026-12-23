@@ -96,7 +96,7 @@ const LESSONS: Record<string, string> = {
   'w-wing':
     'Two cells in different groups hold the same pair {a,b}, and somewhere a group has only two places for b, one seeing each cell. If neither of the pair were b, both of those places would be blocked and the linking group would lose b entirely, which cannot happen. So one of the pair is b, and a leaves every cell that sees both.',
   jellyfish:
-    'The four-line fish: every place a digit can go in four rows falls in the same four columns. Each row claims its own column, all four columns are accounted for, and the digit disappears from the rest of them. The hunt is exactly an X-wing with bigger nets.',
+    'The four-line fish: every place a digit can go in four rows falls in the same four columns. Each row claims its own column, all four columns are accounted for, and the digit disappears from the rest of them. Hunt it exactly as you hunt an X-wing, with four lines instead of two.',
 };
 
 export const explainTechniqueFully = (technique: string): string =>
