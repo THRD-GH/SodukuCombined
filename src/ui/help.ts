@@ -81,7 +81,7 @@ const SECTIONS: [string, string[]][] = [
     [
       'The totals and unfinished list cover everything; the per-level rows show the pool for the variant mix currently chosen on the menu.',
       'Each row shows your best time, the date you set it, and the hints and checks it took.',
-      'Pink rows are used up; green rows have been released back into the pool.',
+      'Pink rows are used up; green rows have been put back into the pool.',
       '“Unfinished games” lists every puzzle you started and never solved, with the one you touched most recently at the top. Hold one to pick it up, exactly where you left it.',
     ],
   ],

@@ -318,13 +318,13 @@ export function openPicker(ctx: AppContext, variants: Variants, level: Level): v
       }
       if (shown === 0) {
         grid.append(
-          el('p', { class: 'summary' }, 'Nothing left here. Release some in Stats, or try another range.'),
+          el('p', { class: 'summary' }, 'Nothing left here. Put some back in Stats, or try another range.'),
         );
       }
 
       summary.textContent =
         available.size === 0
-          ? 'Every puzzle here has been played. Release some in Stats.'
+          ? 'Every puzzle here has been played. Put some back in Stats.'
           : `${available.size} of ${size} available` +
             (ranges.length > 1 ? ` · showing ${range.from}–${range.to}` : '');
     };
@@ -346,7 +346,7 @@ export function openPicker(ctx: AppContext, variants: Variants, level: Level): v
         return;
       }
       if (!available.has(n)) {
-        toast(`${formatPuzzleId({ variants, level, number: n })} has been played. Release it in Stats.`);
+        toast(`${formatPuzzleId({ variants, level, number: n })} has been played. Put it back in Stats.`);
         return;
       }
       play(n);

@@ -351,7 +351,7 @@ class App implements AppContext {
   playRandom(variants: Variants, level: Level): void {
     const id = this.pickNext(variants, level);
     if (id === null) {
-      toast('Every puzzle in this pool has been played. Release some in Stats.');
+      toast('Every puzzle in this pool has been played. Put some back in Stats.');
       return;
     }
     this.nextUp = null;
@@ -384,7 +384,7 @@ class App implements AppContext {
           { class: 'panel won' },
           el('div', { class: 'spinner' }),
           el('h2', {}, `Loading ${variantLabel(id.variants)} ${formatPuzzleId(id)}`),
-          el('p', { class: 'summary' }, 'Generating and proving it has one solution.'),
+          el('p', { class: 'summary' }, 'Making the puzzle. This can take a while on the higher belts.'),
           el('div', { class: 'panel-footer' }, cancel),
         );
       },

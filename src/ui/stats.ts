@@ -21,7 +21,7 @@ import type { AppContext } from './app-context.ts';
  * Personal history. The totals and the unfinished list run across every
  * variant mix; the per-level rows below show the pool for the variants
  * currently chosen on the menu. Pink rows are used up, green rows have been
- * released back — long-click a pink row to release it.
+ * put back — tap a pink row to put it back.
  */
 export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | null = null): HTMLElement {
   const screen = el('div', { class: 'screen' });
@@ -206,7 +206,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
         ctx.history = releasePuzzle(ctx.history, id);
         saveHistory(ctx.history);
         draw();
-        toast(`${formatPuzzleId(id)} released`);
+        toast(`${formatPuzzleId(id)} put back in the pool`);
       };
 
       const row = el(
@@ -214,7 +214,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
         {
           class: `statrow ${rec.released ? 'released' : 'locked'}`,
           'aria-label': rec.released
-            ? `${formatPuzzleId(id)}, already released`
+            ? `${formatPuzzleId(id)}, already put back`
             : `Put ${formatPuzzleId(id)} back in the pool`,
         },
         el(
@@ -231,7 +231,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
       );
 
       /*
-       * A tap asks before it releases, where the hold simply did it. The hold
+       * A tap asks before it puts one back, where the hold simply did it. The hold
        * was the only way in, so a keyboard and a screen reader could not
        * release a puzzle at all; the question is what replaces the deliberate
        * gesture. A hold still does it at once.
@@ -239,7 +239,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
       bindTap(row, {
         onTap: () => {
           if (rec.released) {
-            toast('Already released. Tap the level to play.');
+            toast('Already put back. Tap the level to play.');
             return;
           }
           confirmDialog(`Put ${formatPuzzleId(id)} back in the pool?`, release, 'Put it back');
