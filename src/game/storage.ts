@@ -253,17 +253,31 @@ export function latestSave(): SavedGame | null {
   return best;
 }
 
-export function saveGame(game: SavedGame): void {
+/**
+ * Writes the game, and says which parked games had to go to make room.
+ *
+ * The oldest used to be dropped without a word, so a game somebody had left
+ * half done simply was not there the next time they looked for it. The caller
+ * tells them.
+ */
+export function saveGame(game: SavedGame): string[] {
   write(saveKeyFor(game.id), { ...game, savedAt: Date.now() });
 
-  // Drop the oldest once there are more parked games than we keep.
   const keys = saveKeys();
-  if (keys.length <= MAX_SAVES) return;
+  if (keys.length <= MAX_SAVES) return [];
   const byAge = keys
     .map((key) => ({ key, at: read<SavedGame | null>(key, null)?.savedAt ?? 0 }))
     .sort((a, b) => a.at - b.at);
-  for (const stale of byAge.slice(0, keys.length - MAX_SAVES)) localStorage.removeItem(stale.key);
+  const dropped: string[] = [];
+  for (const stale of byAge.slice(0, keys.length - MAX_SAVES)) {
+    localStorage.removeItem(stale.key);
+    dropped.push(stale.key.slice(savePrefix.length));
+  }
+  return dropped;
 }
+
+/** How many parked games are kept, for the message when one has to go. */
+export const SAVES_KEPT = MAX_SAVES;
 
 export const clearSaveFor = (id: PuzzleId): void => localStorage.removeItem(saveKeyFor(id));
 
@@ -457,20 +471,30 @@ export function clearPuzzleLink(): void {
 
 export interface UnfinishedGame {
   id: PuzzleId;
-  record: PuzzleRecord;
+  /** When it was last put down, which is what the list is read by. */
+  savedAt: number;
+  elapsedMs: number;
+  hints: number;
+  checks: number;
 }
 
 /**
- * Every puzzle opened but never solved, across all pools, newest first.
+ * Every parked game, newest first, across all pools.
+ *
+ * The saved games are the list, wherever it is shown. Reading it from the
+ * history instead meant two answers to one question: the history remembers a
+ * puzzle that was opened and left without a single entry, and forgets one
+ * whose pool has been reset, so the main page and Stats disagreed about what
+ * was lying around half done.
  */
-export function unfinishedGames(history: History): UnfinishedGame[] {
-  const out: UnfinishedGame[] = [];
-  for (const [key, record] of Object.entries(history)) {
-    if (record.finished) continue;
-    const id = parsePuzzleId(key);
-    if (id) out.push({ id, record });
-  }
-  return out.sort((a, b) => (b.record.startedAt ?? 0) - (a.record.startedAt ?? 0));
+export function unfinishedGames(): UnfinishedGame[] {
+  return allSaves().map((game) => ({
+    id: game.id,
+    savedAt: game.savedAt ?? 0,
+    elapsedMs: game.elapsedMs,
+    hints: game.hints,
+    checks: game.checks,
+  }));
 }
 
 /** Record a finish, keeping the best time and the stats that went with it. */
@@ -514,14 +538,22 @@ export function releasePuzzle(history: History, id: PuzzleId): History {
   return history;
 }
 
+/**
+ * Clear a pool's results. A game still in progress is not a result, so the
+ * puzzles with a parked game keep their place: they stay in the unfinished
+ * list and can be picked up where they were left.
+ */
 export function resetPool(
   history: History,
   variants: Variants,
   level: Level,
   poolSize: number,
 ): History {
+  const parked = new Set(saveKeys().map((key) => key.slice(savePrefix.length)));
   for (let n = 1; n <= poolSize; n++) {
-    delete history[formatPuzzleId({ variants, level, number: n })];
+    const key = formatPuzzleId({ variants, level, number: n });
+    if (parked.has(key)) continue;
+    delete history[key];
   }
   return history;
 }

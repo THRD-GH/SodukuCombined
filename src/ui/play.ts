@@ -4,6 +4,7 @@ import type { Level } from '../core/types.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
 import { Game } from '../game/state.ts';
 import {
+  SAVES_KEPT,
   clearSaveFor,
   puzzleLink,
   markFinished,
@@ -75,9 +76,6 @@ export class PlayScreen {
     // 'play' marks the one screen that re-lays-out side by side in landscape.
     this.root = el('div', { class: 'screen play' });
     this.build();
-
-    this.ctx.history = markStarted(this.ctx.history, game.id);
-    saveHistory(this.ctx.history);
 
     this.render();
     this.start();
@@ -758,7 +756,19 @@ export class PlayScreen {
   private writeSave(): void {
     // A finished puzzle keeps no save; the win cleared it deliberately.
     if (this.game.completed) return;
-    saveGame({
+
+    /*
+     * The puzzle enters the history with its first save, not when it opens.
+     * Opening one and leaving without an entry used to take the number out of
+     * the pool for good and leave a row in the unfinished list with nothing
+     * behind it.
+     */
+    if (this.ctx.history[formatPuzzleId(this.game.id)] === undefined) {
+      this.ctx.history = markStarted(this.ctx.history, this.game.id);
+      saveHistory(this.ctx.history);
+    }
+
+    const dropped = saveGame({
       id: this.game.id,
       puzzle: this.game.puzzle,
       values: this.game.values,
@@ -769,6 +779,11 @@ export class PlayScreen {
       // Undo and redo travel with the save; only finishing throws them away.
       ...this.game.exportHistory(),
     });
+    if (dropped.length > 0) {
+      toast(
+        `Only ${SAVES_KEPT} unfinished games are kept. The oldest, ${dropped.join(' and ')}, was removed.`,
+      );
+    }
   }
 
   start(): void {

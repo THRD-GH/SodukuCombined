@@ -1,12 +1,10 @@
 import { LEVELS, LEVEL_NAMES } from '../core/generator.ts';
 import type { Level, PuzzleId } from '../core/types.ts';
-import type { PuzzleRecord } from '../game/storage.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
 import {
   clearSaveFor,
   forgetPuzzle,
   levelStats,
-  allSaves,
   releasePuzzle,
   resetPool,
   saveHistory,
@@ -81,30 +79,22 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
     totals.append(el('p', { class: 'spread' }, spread));
   };
 
-  /** Every puzzle started and not solved, whatever its level or variants. */
+  /** Every parked game, whatever its level or variants. */
   const drawUnfinished = (): void => {
     /*
-     * When each was last touched. The history only records when a puzzle was
-     * first opened; the save beside it is rewritten on every move, so its
-     * timestamp is the one that answers "which was I in the middle of". A
-     * puzzle opened and abandoned before a single move has no save, and falls
-     * back to when it was started.
+     * The saved games themselves, newest first and read exactly as the main
+     * page reads them. The two lists used to be drawn from different places
+     * and disagreed about what was lying around half done.
      */
-    const lastPlayed = new Map(allSaves().map((game) => [formatPuzzleId(game.id), game.savedAt]));
-    const touchedAt = ({ id, record }: { id: PuzzleId; record: PuzzleRecord }): number =>
-      lastPlayed.get(formatPuzzleId(id)) ?? record.startedAt ?? 0;
-
-    // Ordered by the same clock the rows show, or the order and the column
-    // would tell different stories: storage sorts these by when they began.
-    const games = unfinishedGames(ctx.history).sort((a, b) => touchedAt(b) - touchedAt(a));
+    const games = unfinishedGames();
     unfinishedSummary.textContent =
       games.length === 0
         ? 'No unfinished games. Every puzzle you have opened is solved.'
         : `${games.length} unfinished ${games.length === 1 ? 'game' : 'games'}. Tap one to pick it up.`;
 
     clear(unfinishedRows);
-    for (const { id, record } of games) {
-      const touched = lastPlayed.get(formatPuzzleId(id)) ?? record.startedAt;
+    for (const { id, savedAt, hints, checks } of games) {
+      const touched = savedAt === 0 ? undefined : savedAt;
       const row = el(
         'button',
         { class: 'statrow open', 'aria-label': `Resume ${formatPuzzleId(id)}` },
@@ -120,7 +110,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
           },
           touched === undefined ? '' : timeAgo(touched),
         ),
-        el('span', { class: 'when' }, `${record.hints ?? 0}h ${record.checks ?? 0}c`),
+        el('span', { class: 'when' }, `${hints}h ${checks}c`),
         el('span', { class: 'hold' }, 'open'),
       );
       /*
@@ -169,7 +159,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
   const draw = (): void => {
     drawTotals();
 
-    const unfinishedCount = unfinishedGames(ctx.history).length;
+    const unfinishedCount = unfinishedGames().length;
     unfinishedTab.textContent =
       `${showUnfinished ? '▾' : '▸'} Unfinished games (${unfinishedCount})`;
     unfinishedTab.classList.toggle('primary', showUnfinished);
@@ -238,7 +228,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
   const reset = el('button', { class: 'btn wide' }, 'Reset this pool');
   reset.addEventListener('click', () =>
     confirmDialog(
-      `Clear all history for ${variantLabel(variants)} level ${level}? Every puzzle becomes playable again.`,
+      `Clear all history for ${variantLabel(variants)} level ${level}? Every puzzle becomes playable again. Unfinished games are kept.`,
       () => {
         ctx.history = resetPool(ctx.history, variants, level, ctx.poolSize);
         saveHistory(ctx.history);
@@ -251,7 +241,7 @@ export function buildStats(ctx: AppContext, initial: Level): HTMLElement {
 
   const resetAll = el('button', { class: 'btn wide' }, 'Reset all unfinished');
   resetAll.addEventListener('click', () => {
-    const games = unfinishedGames(ctx.history);
+    const games = unfinishedGames();
     if (games.length === 0) {
       toast('Nothing to reset');
       return;
