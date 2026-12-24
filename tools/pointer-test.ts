@@ -1,0 +1,239 @@
+/**
+ * The tap gestures, finger by finger: node tools/pointer-test.ts
+ *
+ * Two thumbs on the keypad used to lose a digit, because bindTap remembered
+ * one press for the whole control. These are the rules that cannot be seen in
+ * a screenshot: whose tap it is, whose hold it is, and what a thumb that only
+ * rests on a key is allowed to do.
+ */
+
+interface Handler {
+  (e: Record<string, unknown>): void;
+}
+
+/** A standing-in element: listeners by type, and a way to fire them. */
+class FakeNode {
+  readonly handlers = new Map<string, Handler[]>();
+  addEventListener(type: string, fn: Handler): void {
+    const list = this.handlers.get(type) ?? [];
+    list.push(fn);
+    this.handlers.set(type, list);
+  }
+  fire(type: string, event: Record<string, unknown> = {}): void {
+    for (const fn of this.handlers.get(type) ?? []) fn(event);
+  }
+}
+
+const windowNode = new FakeNode();
+const documentNode = new FakeNode();
+(globalThis as Record<string, unknown>).window = {
+  addEventListener: (t: string, fn: Handler) => windowNode.addEventListener(t, fn),
+  setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+  clearTimeout: (id: number) => clearTimeout(id),
+};
+(globalThis as Record<string, unknown>).document = {
+  addEventListener: (t: string, fn: Handler) => documentNode.addEventListener(t, fn),
+};
+
+const { bindTap } = await import('../src/ui/pointer.ts');
+
+let failures = 0;
+const ok = (what: string, pass: boolean, note = ''): void => {
+  if (!pass) failures++;
+  console.log(`${pass ? 'ok  ' : 'FAIL'} ${what}${note ? ` -- ${note}` : ''}`);
+};
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+const LONG_MS = 40;
+
+interface Control {
+  node: FakeNode;
+  taps: number[];
+  longs: number[];
+  doubles: number[];
+  down: (id: number, index: number) => void;
+  up: (id: number, index?: number) => void;
+  cancel: (id: number) => void;
+  leave: (id: number) => void;
+}
+
+/** A control bound the way the game binds one, with its calls written down. */
+const control = (opts: Record<string, unknown> = {}): Control => {
+  const node = new FakeNode();
+  const taps: number[] = [];
+  const longs: number[] = [];
+  const doubles: number[] = [];
+  bindTap(
+    node as never,
+    {
+      onTap: (i) => void taps.push(i),
+      onLong: (i) => void longs.push(i),
+      onDouble: (i) => void doubles.push(i),
+      longMs: LONG_MS,
+      ...opts,
+    },
+    (e) => (e as unknown as { index: number }).index,
+  );
+  // The window hears every press first, as it does in a browser.
+  const event = (id: number, index: number): Record<string, unknown> => ({
+    pointerId: id,
+    index,
+    button: 0,
+    pointerType: 'touch',
+    clientX: 0,
+    clientY: 0,
+    preventDefault: () => undefined,
+    stopImmediatePropagation: () => undefined,
+  });
+  return {
+    node,
+    taps,
+    longs,
+    doubles,
+    down: (id, index) => {
+      windowNode.fire('pointerdown', event(id, index));
+      node.fire('pointerdown', event(id, index));
+    },
+    up: (id, index) => {
+      windowNode.fire('pointerup', event(id, index ?? -1));
+      node.fire('pointerup', event(id, index ?? -1));
+    },
+    cancel: (id) => node.fire('pointercancel', event(id, -1)),
+    leave: (id) => node.fire('pointerleave', event(id, -1)),
+  };
+};
+
+// ------------------------------------------------ two thumbs on the keypad
+{
+  const k = control();
+  k.down(1, 2);
+  k.down(2, 7); // the second thumb lands before the first has lifted
+  k.up(1, 2);
+  k.up(2, 7);
+  ok('two thumbs enter both digits, in the order they lift', k.taps.join() === '2,7', `taps ${k.taps.join()}`);
+}
+{
+  const k = control();
+  k.down(1, 2);
+  k.down(2, 7);
+  k.up(2, 7);
+  k.up(1, 2);
+  ok('and the other way round when the second lifts first', k.taps.join() === '7,2', `taps ${k.taps.join()}`);
+}
+
+// ------------------------------------------ a thumb that only rests on a key
+{
+  const k = control();
+  k.down(1, 4);
+  k.down(2, 9);
+  k.up(2, 9);
+  await sleep(LONG_MS * 3);
+  k.up(1, 4);
+  ok('a resting thumb asks for nothing when its time is up', k.longs.length === 0, `holds ${k.longs.join()}`);
+  ok('and writes nothing when it lifts', k.taps.join() === '9', `taps ${k.taps.join()}`);
+}
+
+// --------------------------------------------- the second finger's own hold
+{
+  const k = control();
+  k.down(1, 4);
+  k.down(2, 9);
+  await sleep(LONG_MS * 3);
+  ok('the hold of the second finger still works', k.longs.join() === '9', `holds ${k.longs.join()}`);
+  k.up(2, 9);
+  k.up(1, 4);
+  ok('and neither finger taps after it', k.taps.length === 0, `taps ${k.taps.join()}`);
+}
+
+// ----------------------------------------------------------- one finger alone
+{
+  const k = control();
+  k.down(1, 5);
+  k.up(1, 5);
+  ok('one finger: a tap is a tap', k.taps.join() === '5' && k.longs.length === 0, `taps ${k.taps.join()}`);
+}
+{
+  const k = control();
+  k.down(1, 6);
+  await sleep(LONG_MS * 3);
+  k.up(1, 6);
+  ok('one finger: a hold is a hold', k.longs.join() === '6' && k.taps.length === 0, `holds ${k.longs.join()}`);
+}
+{
+  const k = control();
+  k.down(1, 1);
+  k.up(1, 1);
+  k.down(1, 1);
+  k.up(1, 1);
+  ok('one finger: two quick taps are the deliberate gesture', k.doubles.join() === '1', `doubles ${k.doubles.join()}`);
+}
+{
+  const k = control();
+  k.down(1, 3);
+  k.up(1, -1); // lifted on the gap between two keys
+  ok('one finger: a tap that lifts on a gap counts where it went down', k.taps.join() === '3', `taps ${k.taps.join()}`);
+}
+{
+  const k = control();
+  k.down(1, 3);
+  k.up(1, 8); // slid onto the next key
+  ok('one finger: a tap that slides to another key is dropped', k.taps.length === 0, `taps ${k.taps.join()}`);
+}
+{
+  const k = control({ forgiveDrift: true });
+  k.down(1, 3);
+  k.up(1, 8);
+  ok('unless the control forgives drift', k.taps.join() === '8', `taps ${k.taps.join()}`);
+}
+
+// -------------------------------------------- a press the browser takes away
+{
+  const k = control();
+  k.down(1, 8);
+  k.cancel(1);
+  await sleep(LONG_MS * 3);
+  k.up(1, 8);
+  ok('a cancelled press is forgotten', k.taps.length === 0 && k.longs.length === 0, `taps ${k.taps.join()}`);
+}
+{
+  const k = control();
+  k.down(1, 8);
+  k.leave(1);
+  await sleep(LONG_MS * 3);
+  k.up(1, 8);
+  ok('a finger that leaves gives up its hold, not its tap', k.taps.join() === '8' && k.longs.length === 0, `taps ${k.taps.join()}`);
+}
+{
+  const k = control();
+  k.down(1, 4);
+  k.down(2, 9);
+  k.leave(2);
+  k.up(1, 4);
+  k.up(2, 9);
+  ok(
+    'and takes no other finger\u2019s press with it',
+    k.longs.length === 0 && k.taps.join() === '4,9',
+    `taps ${k.taps.join()}, holds ${k.longs.join()}`,
+  );
+}
+
+// ------------------------------------------------- two fingers on the board
+{
+  const b = control({ tapOnDown: true, forgiveDrift: true });
+  b.down(1, 10);
+  b.down(2, 20);
+  ok('the board picks the cell pressed last', b.taps.join() === '10,20', `taps ${b.taps.join()}`);
+  b.up(1, 10);
+  b.up(2, 20);
+  ok('and lifting the first does not pick it again', b.taps.join() === '10,20', `taps ${b.taps.join()}`);
+}
+{
+  const b = control({ tapOnDown: true, forgiveDrift: true });
+  b.down(1, 10);
+  b.up(1, 14); // the finger slid two cells on
+  ok('a finger that slides on the board takes the cursor with it', b.taps.join() === '10,14', `taps ${b.taps.join()}`);
+}
+
+console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);
+process.exit(failures === 0 ? 0 : 1);
