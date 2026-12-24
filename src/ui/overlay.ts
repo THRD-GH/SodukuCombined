@@ -75,6 +75,11 @@ export function openOverlay(
     overlayClass?: string;
     /** Run once this panel has gone, however it went. */
     onClosed?: () => void;
+    /**
+     * Not to be closed unread: for its first moment on screen a tap beside it
+     * and Escape do nothing. Its buttons answer at once all the same.
+     */
+    readFirst?: boolean;
   } = {},
 ): () => void {
   const dismissable = opts.dismissable ?? true;
@@ -114,19 +119,31 @@ export function openOverlay(
       // the panel, and all three belong to the gesture, not to the panel.
       pressedHere = true;
       if (!guarded) return;
-      if (!belongsToOpeningGesture(e)) return;
+      // A panel that must be read keeps only the ground beside it: with two
+      // thumbs the second tap can be anywhere, and a tap there would close the
+      // panel unread. Its own buttons answer at once, since somebody who
+      // presses one of those has chosen it.
+      const tooSoon = opts.readFirst === true && e.target === backdrop;
+      if (!tooSoon && !belongsToOpeningGesture(e)) return;
       e.preventDefault();
       // Immediate: a press that lands on the backdrop has the backdrop's own
       // dismissal listener waiting on the very same node, which plain
       // stopPropagation does nothing about.
       e.stopImmediatePropagation();
-      const eatClick = (click: Event): void => {
+      const eatClick = (click: MouseEvent): void => {
+        // Enter and a screen reader's press belong to no finger.
+        if (click.detail === 0) return;
         click.preventDefault();
         click.stopPropagation();
+        done();
+      };
+      // Until the next press, not for a time: the finger may stay down for longer.
+      const done = (): void => {
         window.removeEventListener('click', eatClick, true);
+        window.removeEventListener('pointerdown', done, true);
       };
       window.addEventListener('click', eatClick, true);
-      window.setTimeout(() => window.removeEventListener('click', eatClick, true), TAP_GUARD_MS);
+      window.addEventListener('pointerdown', done, true);
     },
     true,
   );
@@ -206,7 +223,7 @@ export function openOverlay(
       return;
     }
 
-    if (e.key !== 'Escape' || !dismissable) return;
+    if (e.key !== 'Escape' || !dismissable || (guarded && opts.readFirst)) return;
     e.stopImmediatePropagation();
     close();
   };

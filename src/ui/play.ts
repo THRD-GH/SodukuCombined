@@ -700,6 +700,11 @@ export class PlayScreen {
       return panel;
     }, {
       overlayClass: 'bottom-sheet undimmed',
+      // The box opens the moment the last digit lands, so the second of two
+      // taps can be anywhere on the screen by the time it arrives. A tap beside
+      // it waits, rather than closing it unread; Main menu and Next puzzle
+      // answer the first press, as they always have.
+      readFirst: true,
       // Whichever way it went — a button, the backdrop, the back gesture — the
       // reading is over. A puzzle started from here takes the lock back.
       onClosed: () => {
