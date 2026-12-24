@@ -1,17 +1,18 @@
 import { colOf, rowOf } from '../core/grid.ts';
 import { LEVEL_NAMES } from '../core/generator.ts';
-import type { Level } from '../core/types.ts';
+import type { Level, PuzzleId } from '../core/types.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
 import { Game } from '../game/state.ts';
 import {
   SAVES_KEPT,
   clearSaveFor,
   puzzleLink,
+  loadSaveFor,
   markFinished,
   markStarted,
+  reviseHistory,
   saveClock,
   saveGame,
-  saveHistory,
   saveSettings,
 } from '../game/storage.ts';
 import { fireworks } from '../kit/fireworks.ts';
@@ -65,15 +66,29 @@ export class PlayScreen {
   private saveTimer: number | undefined;
 
   /**
+   * When the stored game this copy last read or wrote was written, and whether
+   * anything has been entered here since. Together they say what this copy may
+   * put down: a copy that has changed nothing has nothing to say about the
+   * position, and writing its board over a copy that has been played in since
+   * would take those entries away.
+   *
+   * Zero means this copy has never read or written a stored game, which is a
+   * puzzle opened fresh rather than resumed.
+   */
+  private seenAt: number;
+  private changed = false;
+
+  /**
    * Numpad taps kept briefly so a double-click can roll them back. The cell is
    * recorded too: the same digit tapped into a different cell moments earlier
    * is a separate move and must not be undone.
    */
   private recentTaps: { digit: number; cell: number; at: number }[] = [];
 
-  constructor(ctx: AppContext, game: Game) {
+  constructor(ctx: AppContext, game: Game, seenAt = 0) {
     this.ctx = ctx;
     this.game = game;
+    this.seenAt = seenAt;
     this.board = new Board(game, ctx.settings);
     // 'play' marks the one screen that re-lays-out side by side in landscape.
     this.root = el('div', { class: 'screen play' });
@@ -657,15 +672,10 @@ export class PlayScreen {
      */
     this.stop({ awake: this.ctx.settings.keepAwake });
     const ms = this.game.elapsedMs;
-    this.ctx.history = markFinished(
-      this.ctx.history,
-      this.game.id,
-      ms,
-      this.game.hints,
-      this.game.checks,
-      Date.now(),
+    const now = Date.now();
+    this.ctx.history = reviseHistory((history) =>
+      markFinished(history, this.game.id, ms, this.game.hints, this.game.checks, now),
     );
-    saveHistory(this.ctx.history);
     clearSaveFor(this.game.id);
     // Kept to be looked at again, in memory and nowhere else, until another
     // puzzle is on the screen. The grid you have just finished is worth more
@@ -756,6 +766,7 @@ export class PlayScreen {
   }
 
   private scheduleSave(): void {
+    this.changed = true;
     if (this.saveTimer !== undefined) return;
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = undefined;
@@ -770,22 +781,38 @@ export class PlayScreen {
    * when it does.
    */
   flushSave(): void {
-    if (this.saveTimer === undefined) {
-      // Nothing is waiting, but the clock has gone on since the last write.
-      // Leaving used to put the puzzle down with the time it had at that
-      // write, so a game left a few minutes later came back short, and a win
-      // recorded a best time shorter than it was played in.
-      if (!this.game.completed) saveClock(this.game);
-      return;
+    if (this.saveTimer !== undefined) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = undefined;
     }
-    clearTimeout(this.saveTimer);
-    this.saveTimer = undefined;
     this.writeSave();
   }
 
   private writeSave(): void {
     // A finished puzzle keeps no save; the win cleared it deliberately.
     if (this.game.completed) return;
+    const now = Date.now();
+
+    if (!this.changed) {
+      /*
+       * Nothing has been entered here since this copy last read or wrote the
+       * game, so only the clock can have moved on. Leaving used to put the
+       * puzzle down with the time it had at the last write, so a game left a
+       * few minutes later came back short; and writing the whole board would
+       * take away whatever another copy has entered meanwhile, since
+       * `saveClock` writes the time only over the same position and only when
+       * it is higher.
+       */
+      if (this.seenAt !== 0 || loadSaveFor(this.game.id) !== null) {
+        if (saveClock(this.game, now)) this.seenAt = now;
+        return;
+      }
+      /*
+       * Nothing of this puzzle is stored at all, by this copy or any other, so
+       * putting the opening position down takes nothing away. That is how a
+       * puzzle opened and then paused keeps its place in the unfinished list.
+       */
+    }
 
     /*
      * The puzzle enters the history with its first save, not when it opens.
@@ -794,8 +821,7 @@ export class PlayScreen {
      * behind it.
      */
     if (this.ctx.history[formatPuzzleId(this.game.id)] === undefined) {
-      this.ctx.history = markStarted(this.ctx.history, this.game.id);
-      saveHistory(this.ctx.history);
+      this.ctx.history = reviseHistory((history) => markStarted(history, this.game.id));
     }
 
     const dropped = saveGame({
@@ -808,7 +834,9 @@ export class PlayScreen {
       checks: this.game.checks,
       // Undo and redo travel with the save; only finishing throws them away.
       ...this.game.exportHistory(),
-    });
+    }, now);
+    this.seenAt = now;
+    this.changed = false;
     if (dropped.length > 0) {
       toast(
         `Only ${SAVES_KEPT} unfinished games are kept. The oldest, ${dropped.join(' and ')}, was removed.`,
@@ -816,6 +844,53 @@ export class PlayScreen {
         6000,
       );
     }
+  }
+
+  /**
+   * Take in the game as another copy left it, before anybody can go on playing
+   * in this one: the installed app beside a forgotten browser tab, or two
+   * windows side by side. Called when the page is shown again and when the
+   * stored game changes under it.
+   *
+   * It reads and never writes. A copy that answered by writing would set the
+   * other copy off in the same way, and the two would answer each other for
+   * ever.
+   */
+  catchUp(): void {
+    // A finished board takes nothing in and writes nothing.
+    if (this.game.completed) return;
+    const saved = loadSaveFor(this.game.id);
+    /*
+     * Solved or thrown away in the other copy. The board stays as it is, and
+     * nothing is written until something is entered here: a board written back
+     * now would put a finished puzzle under the unfinished games again.
+     */
+    if (saved === null) return;
+    const at = saved.savedAt ?? 0;
+    // This copy's own last word, still standing.
+    if (at === this.seenAt) return;
+    // A change of its own that is not written yet wins, and is written.
+    if (this.changed) {
+      this.flushSave();
+      return;
+    }
+    this.seenAt = at;
+
+    const same = (a: number[], b: number[]): boolean => a.every((v, i) => v === b[i]);
+    if (same(saved.values, this.game.values) && same(saved.pencils, this.game.pencils)) {
+      // The same position: only the clock, and only if it has gone further.
+      if (saved.elapsedMs > this.game.elapsedMs) {
+        this.game.elapsedMs = saved.elapsedMs;
+        this.updateTimer();
+      }
+      return;
+    }
+
+    // Board, marks, time, hints, checks and undo, as resuming it would.
+    this.game.adopt(saved);
+    this.board.spotlight([]);
+    this.recentTaps.length = 0;
+    this.render();
   }
 
   start(): void {
@@ -859,7 +934,13 @@ export class PlayScreen {
   pause(): void {
     if (this.paused || this.game.completed) return;
     this.paused = true;
-    this.scheduleSave();
+    /*
+     * Written now, not in four hundred milliseconds. A phone stops a page as
+     * soon as another is in front of it, and the timer went with it: it ran on
+     * when the page was shown again, perhaps a day later, and put the entries
+     * it was holding over whatever had been played in the other copy since.
+     */
+    this.flushSave();
     // Put down mid-puzzle: let the screen behave normally again.
     keepScreenAwake(false);
 
@@ -894,6 +975,11 @@ export class PlayScreen {
   /** A board that has been solved: on screen to be read, not played. */
   get isFinished(): boolean {
     return this.game.completed;
+  }
+
+  /** Which puzzle is open, so a change to its stored game can be spotted. */
+  get puzzleId(): PuzzleId {
+    return this.game.id;
   }
 
   destroy(): void {

@@ -307,6 +307,30 @@ export class Game {
     this.checks = 0;
   }
 
+  /**
+   * Take over a copy of this game written somewhere else: another window, or
+   * the installed app beside a forgotten browser tab. Everything the save
+   * carries comes over, as it does when the game is resumed, and nothing is
+   * recorded: this is not a move, it is the same game catching up with itself.
+   */
+  adopt(from: {
+    values: number[];
+    pencils: number[];
+    elapsedMs: number;
+    hints: number;
+    checks: number;
+    past?: number[][];
+    future?: number[][];
+  }): void {
+    this.values = [...from.values];
+    this.pencils = [...from.pencils];
+    this.errors.clear();
+    this.elapsedMs = from.elapsedMs;
+    this.hints = from.hints;
+    this.checks = from.checks;
+    this.importHistory({ past: from.past, future: from.future });
+  }
+
   /** Candidate masks from the entries placed, pinned and unpropagated. */
   private startFromValues(): Uint16Array {
     const start = new Uint16Array(CELLS).fill(0b111111111);

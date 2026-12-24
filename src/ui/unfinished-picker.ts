@@ -1,6 +1,6 @@
 import { LEVEL_NAMES } from '../core/generator.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
-import { allSaves, clearSaveFor, forgetPuzzle, saveHistory } from '../game/storage.ts';
+import { allSaves, clearSaveFor, forgetPuzzle, reviseHistory } from '../game/storage.ts';
 import type { AppContext } from './app-context.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { binIcon } from './icons.ts';
@@ -60,8 +60,7 @@ export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): vo
             `Reset ${formatPuzzleId(id)}? Its progress will be discarded and the puzzle will return to the unplayed pool.`,
             () => {
               clearSaveFor(id);
-              ctx.history = forgetPuzzle(ctx.history, id);
-              saveHistory(ctx.history);
+              ctx.history = reviseHistory((history) => forgetPuzzle(history, id));
               onChanged();
               draw();
               toast(`${formatPuzzleId(id)} reset to unplayed`);

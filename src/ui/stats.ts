@@ -7,7 +7,7 @@ import {
   levelStats,
   releasePuzzle,
   resetPool,
-  saveHistory,
+  reviseHistory,
   totalStats,
   unfinishedGames,
 } from '../game/storage.ts';
@@ -163,8 +163,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
   /** Drop a puzzle from the history, and its board state if it is the saved one. */
   const forget = (id: PuzzleId): void => {
     clearSaveFor(id);
-    ctx.history = forgetPuzzle(ctx.history, id);
-    saveHistory(ctx.history);
+    ctx.history = reviseHistory((history) => forgetPuzzle(history, id));
   };
 
   const draw = (): void => {
@@ -205,8 +204,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
       any = true;
 
       const release = (): void => {
-        ctx.history = releasePuzzle(ctx.history, id);
-        saveHistory(ctx.history);
+        ctx.history = reviseHistory((history) => releasePuzzle(history, id));
         draw();
         toast(`${formatPuzzleId(id)} put back in the pool`);
       };
@@ -261,8 +259,9 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     confirmDialog(
       `Clear all history for ${variantLabel(variants)} level ${level}? Every puzzle becomes playable again. Unfinished games are kept.`,
       () => {
-        ctx.history = resetPool(ctx.history, variants, level, ctx.poolSize);
-        saveHistory(ctx.history);
+        ctx.history = reviseHistory((history) =>
+          resetPool(history, variants, level, ctx.poolSize),
+        );
         draw();
         toast('Reset');
       },

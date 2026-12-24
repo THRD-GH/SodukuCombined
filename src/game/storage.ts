@@ -270,11 +270,28 @@ export const loadHistory = (): History => onlyRecords(read<unknown>(KEY.history,
 export const saveHistory = (h: History): void => write(KEY.history, h);
 
 /**
+ * The one way the list of puzzles is changed: read it from storage, change
+ * the record this is about, write it, and hand back what was written.
+ *
+ * Writing the whole list from memory was how a second copy of the game lost
+ * what the first had done. The list is read once when the game starts, so a
+ * puzzle solved in one window, with its time, disappeared from Stats the
+ * moment the other window started another. Only restoring a backup writes a
+ * list of its own.
+ */
+export function reviseHistory(change: (history: History) => History): History {
+  const written = change(loadHistory());
+  saveHistory(written);
+  return written;
+}
+
+/**
  * Games are saved one key per puzzle, so every unfinished game keeps its own
  * grid and undo history.
  */
 const savePrefix = 'sv:v1:save:';
-const saveKeyFor = (id: PuzzleId): string => savePrefix + formatPuzzleId(id);
+/** Also what a `storage` event is matched against, to spot the same game in another window. */
+export const saveKeyFor = (id: PuzzleId): string => savePrefix + formatPuzzleId(id);
 
 /** Parked games kept before the oldest is dropped. A few kB each. */
 const MAX_SAVES = 30;
@@ -310,8 +327,8 @@ export function latestSave(): SavedGame | null {
  * half done simply was not there the next time they looked for it. The caller
  * tells them.
  */
-export function saveGame(game: SavedGame): string[] {
-  write(saveKeyFor(game.id), { ...game, savedAt: Date.now() });
+export function saveGame(game: SavedGame, now = Date.now()): string[] {
+  write(saveKeyFor(game.id), { ...game, savedAt: now });
 
   const keys = saveKeys();
   if (keys.length <= MAX_SAVES) return [];
@@ -331,14 +348,19 @@ export function saveGame(game: SavedGame): string[] {
  * clock is written, and only over the position it belongs to: a second tab that
  * was left open must not put its older entries, or its time, over newer ones.
  * A puzzle with nothing stored stays that way, whether it was never started,
- * has been solved, or was removed somewhere else.
+ * has been solved, or was removed somewhere else. Says whether it wrote, so
+ * the caller knows whether the stored game is still the one it last read.
  */
-export function saveClock(game: Pick<SavedGame, 'id' | 'values' | 'pencils' | 'elapsedMs'>): void {
+export function saveClock(
+  game: Pick<SavedGame, 'id' | 'values' | 'pencils' | 'elapsedMs'>,
+  now = Date.now(),
+): boolean {
   const saved = loadSaveFor(game.id);
-  if (saved === null || saved.elapsedMs >= game.elapsedMs) return;
+  if (saved === null || saved.elapsedMs >= game.elapsedMs) return false;
   const same = (a: number[], b: number[]): boolean => a.every((v, i) => v === b[i]);
-  if (!same(saved.values, game.values) || !same(saved.pencils, game.pencils)) return;
-  write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: Date.now() });
+  if (!same(saved.values, game.values) || !same(saved.pencils, game.pencils)) return false;
+  write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: now });
+  return true;
 }
 
 /** How many parked games are kept, for the message when one has to go. */

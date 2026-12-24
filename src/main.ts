@@ -19,6 +19,7 @@ import {
   loadSaveFor,
   loadSettings,
   mergeBackup,
+  saveKeyFor,
   saveSettings,
   unplayedNumbers,
 } from './game/storage.ts';
@@ -80,8 +81,34 @@ class App implements AppContext {
 
     this.guardBackButton();
     document.addEventListener('keydown', (e) => this.play?.handleKey(e));
+    /*
+     * A page the phone has put behind another is stopped where it stands, and
+     * a save still waiting in a timer is stopped with it: it ran on when the
+     * page came back, perhaps a day later, and wrote entries that were already
+     * old over newer ones. Nothing that writes is left waiting here.
+     *
+     * Coming back is the other half: another copy of the game may have been
+     * played in meanwhile, and this one takes it in before the player can go
+     * on in a board that is behind. The pause screen stays up while it does.
+     */
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.play?.pause();
+      if (document.hidden) {
+        this.play?.pause();
+        this.play?.flushSave();
+        return;
+      }
+      this.play?.catchUp();
+    });
+    window.addEventListener('pageshow', () => this.play?.catchUp());
+    /*
+     * And two windows side by side, where neither is ever hidden: the browser
+     * tells the other windows itself when a key changes, and this game's own
+     * save is the one worth listening for.
+     */
+    window.addEventListener('storage', (e) => {
+      const open = this.play;
+      if (open === null || e.key === null) return;
+      if (e.key === saveKeyFor(open.puzzleId)) open.catchUp();
     });
     /*
      * The page can go without warning — a phone reclaiming a backgrounded
@@ -284,6 +311,9 @@ class App implements AppContext {
     // within that moment showed a main page with no Resume button for a game
     // that was in storage all along.
     this.play?.flushSave();
+    // And then from storage, not from memory: another copy of the game may
+    // have finished a puzzle or started one since this one read the list.
+    this.history = loadHistory();
     this.onMenu = true;
     this.statsFrom = null;
     this.mount(buildMenu(this));
@@ -302,6 +332,7 @@ class App implements AppContext {
   goStats(level: Level, from?: PuzzleId): void {
     // Stats reads the same list as the menu, and in the same breath.
     this.play?.flushSave();
+    this.history = loadHistory();
     this.onMenu = false;
     this.statsFrom = from ?? null;
     this.armBack();
@@ -354,6 +385,9 @@ class App implements AppContext {
   private nextUp: PuzzleId | null = null;
 
   private pickNext(variants: Variants, level: Level): PuzzleId | null {
+    // From storage as well: a puzzle another copy of the game has played
+    // since would otherwise be dealt again over that copy's result.
+    this.history = loadHistory();
     const pool = unplayedNumbers(this.history, variants, level, this.poolSize);
     if (pool.length === 0) return null;
     const ready = this.nextUp;
@@ -451,10 +485,12 @@ class App implements AppContext {
     game.hints = saved.hints;
     game.checks = saved.checks;
     game.importHistory({ past: saved.past, future: saved.future });
-    this.startGame(game);
+    // Which copy of the stored game this one started from, so that a newer one
+    // written by another window can be told apart from its own writing.
+    this.startGame(game, saved.savedAt ?? 0);
   }
 
-  private startGame(game: Game): void {
+  private startGame(game: Game, seenAt = 0): void {
     /*
      * The kept board goes when the next puzzle stands on the screen, not when
      * one is asked for: a puzzle called off with Cancel while it was being
@@ -468,7 +504,7 @@ class App implements AppContext {
     this.armBack();
     this.play?.destroy();
     clear(this.root);
-    const screen = new PlayScreen(this, game);
+    const screen = new PlayScreen(this, game, seenAt);
     this.play = screen;
     this.root.append(screen.root);
     // Nobody needs the first-game walkthrough over a puzzle already solved.

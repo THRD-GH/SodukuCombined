@@ -13,8 +13,13 @@ import {
   loadSaveFor,
   loadSettings,
   markFinished,
+  markStarted,
+  releasePuzzle,
+  reviseHistory,
   saveClock,
   saveGame,
+  saveHistory,
+  saveKeyFor,
   saveSettings,
 } from '../src/game/storage.ts';
 import { NO_VARIANTS } from '../src/core/types.ts';
@@ -184,6 +189,66 @@ ok(
   'a game only looked at moves to the top of the unfinished list',
   (loadSaveFor(id)?.savedAt ?? 0) >= before,
 );
+
+// ------------------------------------------------ the same game open twice
+//
+// Two copies of the game, each holding a list in memory that was read when it
+// started. Whatever one of them records, the other must not wipe.
+
+fresh();
+const second = { ...id, number: 2 };
+// The older copy read the list when only the first puzzle was in it.
+saveHistory(markStarted({}, id));
+const stale: History = loadHistory();
+// The newer copy finishes another puzzle, with its time.
+reviseHistory((history) => markFinished(history, second, 42_000, 0, 0, 5_000));
+// And now the older copy starts something of its own.
+const after = reviseHistory((history) => markStarted(history, { ...id, number: 3 }));
+ok(
+  'a puzzle solved in one copy survives the other starting another',
+  after['S1-2']?.finished === true && after['S1-2']?.bestMs === 42_000,
+);
+ok('and the older copy still has its own', after['S1-1'] !== undefined && after['S1-3'] !== undefined);
+ok('the list in storage is the one that was handed back', JSON.stringify(loadHistory()) === JSON.stringify(after));
+ok('the stale list in memory was never written', stale['S1-2'] === undefined);
+
+fresh();
+saveHistory(markStarted({}, id));
+reviseHistory((history) => markFinished(history, id, 7_000, 1, 1, 5_000));
+const released = reviseHistory((history) => releasePuzzle(history, id));
+ok(
+  'putting a puzzle back keeps what the other copy recorded about it',
+  released['S1-1']?.released === true && released['S1-1']?.bestMs === 7_000,
+);
+
+fresh();
+saveGame(parked(), 1_000);
+ok('a game is stamped with the time it was written', loadSaveFor(id)?.savedAt === 1_000);
+ok('and the key it is written under is the one a window listens for', saveKeyFor(id) === 'sv:v1:save:S1-1');
+
+fresh();
+saveGame(parked({ elapsedMs: 3_000 }), 1_000);
+ok(
+  'a copy that only sat there says so when it writes its time',
+  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 12_000 }, 2_000) === true,
+);
+ok('and the stamp moves with it', loadSaveFor(id)?.savedAt === 2_000);
+ok(
+  'and says so when it does not',
+  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 4_000 }, 3_000) === false,
+);
+ok('leaving the stamp where it was', loadSaveFor(id)?.savedAt === 2_000);
+
+fresh();
+const theirs = grid();
+theirs[0] = 5;
+saveGame(parked({ values: theirs }), 1_000);
+ok(
+  'a copy with an older position writes nothing at all',
+  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 99_000 }, 2_000) === false,
+);
+ok('so its stamp still points at a game it has not read', loadSaveFor(id)?.savedAt === 1_000);
+
 
 console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);
 process.exit(failures === 0 ? 0 : 1);
