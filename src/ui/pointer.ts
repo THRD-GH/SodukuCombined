@@ -224,9 +224,11 @@ export function bindTap(target: HTMLElement, opts: TapOptions, indexOf?: (e: Eve
     if (i !== press.index && !opts.forgiveDrift) return;
 
     // Already delivered on the way down. Landing somewhere else on the way up
-    // still counts, so the cursor follows a finger that slid.
+    // still counts, so the cursor follows a finger that slid, unless another
+    // finger has landed since: a first finger that drifts onto the cell the
+    // second one has just picked would put that cell down again.
     if (opts.tapOnDown) {
-      if (i !== press.index) opts.onTap?.(i);
+      if (i !== press.index && !press.joined) opts.onTap?.(i);
       return;
     }
 

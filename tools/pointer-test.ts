@@ -234,6 +234,18 @@ const control = (opts: Record<string, unknown> = {}): Control => {
   b.up(1, 14); // the finger slid two cells on
   ok('a finger that slides on the board takes the cursor with it', b.taps.join() === '10,14', `taps ${b.taps.join()}`);
 }
+{
+  const b = control({ tapOnDown: true, forgiveDrift: true });
+  b.down(1, 10);
+  b.down(2, 11);
+  b.up(1, 11); // the first finger drifted onto the cell the second one picked
+  b.up(2, 11);
+  ok(
+    'a finger drifting onto the cell another has picked does not put it down',
+    b.taps.join() === '10,11',
+    `taps ${b.taps.join()}`,
+  );
+}
 
 console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);
 process.exit(failures === 0 ? 0 : 1);
