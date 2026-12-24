@@ -1613,12 +1613,35 @@ body.has-bg .screen {
   color: var(--accent);
 }
 
-.actions .btn.primary.wide {
+/*
+ * The buttons at the foot of the main page: Resume, and the board kept from
+ * the last win. The same shape, so the row reads as one offer; only Resume
+ * carries the primary colour and its coral shadow, because a game waiting to
+ * be played comes before a second look at one already done.
+ */
+.screen.menu > .actions .btn.wide {
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.screen.menu > .actions .btn.primary.wide {
   box-shadow: 4px 4px 0 var(--coral);
+}
+
+/*
+ * Side by side where both fit, below each other where they do not. Columns
+ * would have stacked them at every width, and the main page has no height to
+ * spare on the shortest phones it has to fit.
+ */
+.screen.menu > .actions.pair {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.screen.menu > .actions.pair > .btn.wide {
+  flex: 1 1 140px;
 }
 
 .source-meta {

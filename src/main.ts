@@ -61,6 +61,17 @@ class App implements AppContext {
   private root: HTMLElement;
   private play: PlayScreen | null = null;
 
+  /**
+   * The board of the last puzzle that was finished, kept so it can be looked
+   * at again. Until now the finished grid went the moment anything else was on
+   * the screen: from the box to Stats and back gave an empty board with the
+   * clock at zero, and from the main page there was no way back to it at all.
+   *
+   * Memory only. The saves, the history, Stats, the backup and the links are
+   * untouched by it, and loading the page afresh loses it.
+   */
+  finishedBoard: Game | null = null;
+
   constructor(root: HTMLElement) {
     this.root = root;
     this.applyTheme();
@@ -215,7 +226,8 @@ class App implements AppContext {
 
   /** Only worth holding while a puzzle is open and running. */
   applyWakeLock(): void {
-    keepScreenAwake(this.settings.keepAwake && this.play !== null && !this.play.isPaused);
+    const playing = this.play !== null && !this.play.isPaused && !this.play.isFinished;
+    keepScreenAwake(this.settings.keepAwake && playing);
   }
 
   /** The chosen background sits behind every screen. */
@@ -236,6 +248,9 @@ class App implements AppContext {
 
   /** Storage was replaced underneath us (an import); start again from it. */
   reload(): void {
+    // The games in storage have just been replaced, so the board kept from a
+    // win belongs to a history that is no longer there.
+    this.finishedBoard = null;
     this.settings = loadSettings();
     this.history = loadHistory();
     this.applyTheme();
@@ -293,15 +308,31 @@ class App implements AppContext {
     this.mount(buildStats(this, level, this.statsFrom));
   }
 
-  /** The browser's own Back, from Stats or from anywhere else. */
-  private leaveStats(): void {
+  /**
+   * Out of Stats, whether by the arrow, the button at its foot or the
+   * browser's own Back.
+   */
+  leaveStats(): void {
     const back = this.statsFrom;
     if (back === null) {
       this.goMenu();
       return;
     }
     this.statsFrom = null;
+    // A finished puzzle has no save to open, so asking for it again would
+    // deal it afresh. The board that was finished is kept, and goes back up
+    // as it stood.
+    const kept = this.finishedBoard;
+    if (kept !== null && formatPuzzleId(kept.id) === formatPuzzleId(back)) {
+      this.startGame(kept);
+      return;
+    }
     this.playPuzzle(back);
+  }
+
+  /** The kept board again, from the button on the main page. */
+  showFinished(): void {
+    if (this.finishedBoard !== null) this.startGame(this.finishedBoard);
   }
 
   openHelp(): void {
@@ -424,6 +455,14 @@ class App implements AppContext {
   }
 
   private startGame(game: Game): void {
+    /*
+     * The kept board goes when the next puzzle stands on the screen, not when
+     * one is asked for: a puzzle called off with Cancel while it was being
+     * made would otherwise cost the board for nothing. Showing the kept board
+     * again comes through here too, which is why it is only let go for some
+     * other game.
+     */
+    if (game !== this.finishedBoard) this.finishedBoard = null;
     this.onMenu = false;
     this.statsFrom = null;
     this.armBack();
@@ -432,7 +471,8 @@ class App implements AppContext {
     const screen = new PlayScreen(this, game);
     this.play = screen;
     this.root.append(screen.root);
-    openFirstGameTutorial();
+    // Nobody needs the first-game walkthrough over a puzzle already solved.
+    if (!game.completed) openFirstGameTutorial();
   }
 }
 

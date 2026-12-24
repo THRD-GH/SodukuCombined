@@ -397,6 +397,8 @@ export class PlayScreen {
   private doRestart(): void {
     this.stopFireworks?.();
     this.stopFireworks = null;
+    // There is no finished board any more: this is the same board, empty.
+    if (this.ctx.finishedBoard === this.game) this.ctx.finishedBoard = null;
     this.game.restart();
     this.board.spotlight([]);
     this.board.focusDigit(0);
@@ -665,6 +667,10 @@ export class PlayScreen {
     );
     saveHistory(this.ctx.history);
     clearSaveFor(this.game.id);
+    // Kept to be looked at again, in memory and nowhere else, until another
+    // puzzle is on the screen. The grid you have just finished is worth more
+    // than one glance, and a stray press on Menu used to cost it for good.
+    this.ctx.finishedBoard = this.game;
     this.render();
 
     let panel: HTMLElement | null = null;
@@ -814,6 +820,13 @@ export class PlayScreen {
 
   start(): void {
     this.lastTick = performance.now();
+    /*
+     * A board kept from a win is there to be looked at: its clock stopped
+     * where the puzzle was solved, and nothing on it asks for the screen to be
+     * held awake. A live win keeps the lock a while longer, but that is the
+     * panel's doing, in `win` below.
+     */
+    if (this.game.completed) return;
     if (this.ticker === undefined) {
       this.ticker = window.setInterval(() => this.tick(), 250);
     }
@@ -876,6 +889,11 @@ export class PlayScreen {
 
   get isPaused(): boolean {
     return this.paused;
+  }
+
+  /** A board that has been solved: on screen to be read, not played. */
+  get isFinished(): boolean {
+    return this.game.completed;
   }
 
   destroy(): void {

@@ -1,4 +1,5 @@
 import type { Level, PuzzleId, Variants } from '../core/types.ts';
+import type { Game } from '../game/state.ts';
 import type { History, Settings, Theme } from '../game/storage.ts';
 
 /** What the screens are allowed to ask of the app shell. */
@@ -20,9 +21,19 @@ export interface AppContext {
   reload(): void;
   /** Repaint the board in place, e.g. after a highlighting setting changes. */
   refreshBoard(): void;
+  /**
+   * The board of the last puzzle that was finished, kept in memory until
+   * another puzzle is on the screen, so the main page can offer it again.
+   * Nothing of it is stored; loading the page afresh loses it.
+   */
+  finishedBoard: Game | null;
+  /** Put the kept finished board back on the screen. */
+  showFinished(): void;
   goMenu(): void;
   /** `from` is the puzzle it was opened from, so Back can return to it. */
   goStats(level: Level, from?: PuzzleId): void;
+  /** Back out of Stats, to wherever it was opened from. */
+  leaveStats(): void;
   openHelp(): void;
   openSettings(): void;
   playPuzzle(id: PuzzleId): void;

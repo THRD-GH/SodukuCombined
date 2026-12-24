@@ -237,10 +237,29 @@ export function buildMenu(ctx: AppContext): HTMLElement {
 
   // ---------------------------------------------------------------- resume
   const resumeBtn = el('button', { class: 'btn primary wide' });
-  const resumeActions = el('div', { class: 'actions' }, resumeBtn);
+  /*
+   * The board of the last puzzle finished stands beside Resume, in the plain
+   * style: it is a second look at something already done, where Resume is a
+   * game waiting to be played. It is there only while the app is still holding
+   * that board, so it comes and goes with the win rather than with storage.
+   */
+  const finishedBtn = el('button', { class: 'btn wide' }, 'Finished board');
+  finishedBtn.addEventListener('click', () => ctx.showFinished());
+  const resumeActions = el('div', { class: 'actions' }, resumeBtn, finishedBtn);
   const refreshResume = (): void => {
     const saves = allSaves();
-    resumeActions.hidden = saves.length === 0;
+    const kept = ctx.finishedBoard;
+    resumeBtn.hidden = saves.length === 0;
+    finishedBtn.hidden = kept === null;
+    resumeActions.hidden = saves.length === 0 && kept === null;
+    // Both there is the ordinary case after a win, so the row shares its width
+    // between them; one alone takes the row as Resume always has.
+    resumeActions.classList.toggle('pair', saves.length > 0 && kept !== null);
+    if (kept !== null) {
+      // Which board, for a screen reader: on screen the row it sits in and the
+      // board behind it say it plainly enough without the number.
+      finishedBtn.setAttribute('aria-label', `Finished board ${formatPuzzleId(kept.id)}`);
+    }
     resumeBtn.textContent =
       saves.length === 1
         ? `Resume ${formatPuzzleId(saves[0].id)}`

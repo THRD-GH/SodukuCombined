@@ -28,11 +28,13 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
   let level = initial;
   const variants = { ...ctx.settings.variants };
 
-  /** Back to the puzzle this was opened from, or to the menu. */
-  const leave = (): void => {
-    if (from === null) ctx.goMenu();
-    else ctx.playPuzzle(from);
-  };
+  /**
+   * Back to the puzzle this was opened from, or to the menu. The app decides
+   * which, since the board that was open may be a finished one it is keeping
+   * rather than a game in storage, and opening the puzzle again would deal it
+   * afresh.
+   */
+  const leave = (): void => ctx.leaveStats();
 
   const back = el('button', {
     class: 'iconbtn',
