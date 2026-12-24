@@ -9,6 +9,7 @@ import {
   puzzleLink,
   markFinished,
   markStarted,
+  saveClock,
   saveGame,
   saveHistory,
   saveSettings,
@@ -758,7 +759,14 @@ export class PlayScreen {
    * when it does.
    */
   flushSave(): void {
-    if (this.saveTimer === undefined) return;
+    if (this.saveTimer === undefined) {
+      // Nothing is waiting, but the clock has gone on since the last write.
+      // Leaving used to put the puzzle down with the time it had at that
+      // write, so a game left a few minutes later came back short, and a win
+      // recorded a best time shorter than it was played in.
+      if (!this.game.completed) saveClock(this.game);
+      return;
+    }
     clearTimeout(this.saveTimer);
     this.saveTimer = undefined;
     this.writeSave();

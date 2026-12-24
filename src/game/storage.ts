@@ -326,6 +326,21 @@ export function saveGame(game: SavedGame): string[] {
   return dropped;
 }
 
+/**
+ * The clock of a stored game, brought up to where it stands. Nothing but the
+ * clock is written, and only over the position it belongs to: a second tab that
+ * was left open must not put its older entries, or its time, over newer ones.
+ * A puzzle with nothing stored stays that way, whether it was never started,
+ * has been solved, or was removed somewhere else.
+ */
+export function saveClock(game: Pick<SavedGame, 'id' | 'values' | 'pencils' | 'elapsedMs'>): void {
+  const saved = loadSaveFor(game.id);
+  if (saved === null || saved.elapsedMs >= game.elapsedMs) return;
+  const same = (a: number[], b: number[]): boolean => a.every((v, i) => v === b[i]);
+  if (!same(saved.values, game.values) || !same(saved.pencils, game.pencils)) return;
+  write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: Date.now() });
+}
+
 /** How many parked games are kept, for the message when one has to go. */
 export const SAVES_KEPT = MAX_SAVES;
 

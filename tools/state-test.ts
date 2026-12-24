@@ -7,9 +7,18 @@
  */
 import { generatePuzzle } from '../src/core/generator.ts';
 import { Game } from '../src/game/state.ts';
-import { importBackup, loadHistory, loadSettings, markFinished, saveSettings } from '../src/game/storage.ts';
+import {
+  importBackup,
+  loadHistory,
+  loadSaveFor,
+  loadSettings,
+  markFinished,
+  saveClock,
+  saveGame,
+  saveSettings,
+} from '../src/game/storage.ts';
 import { NO_VARIANTS } from '../src/core/types.ts';
-import type { History } from '../src/game/storage.ts';
+import type { History, SavedGame } from '../src/game/storage.ts';
 
 let failures = 0;
 const ok = (what: string, pass: boolean): void => {
@@ -108,6 +117,73 @@ ok('and parking a game does not move the keypad', side() === 'right');
 fresh();
 saveSettings({ ...loadSettings(), keypadSide: 'right', landscapeSide: 'left' });
 ok('a side chosen by hand is kept', side() === 'left');
+
+// -------------------------------------------------- the clock of a left game
+/*
+ * Leaving a puzzle used to put it down with the time of its last save, so a
+ * game studied for ten minutes and left came back at the time of its last
+ * move. Only the clock may be written, and only over the same position.
+ */
+const grid = (): number[] => Array.from({ length: 81 }, () => 0);
+const parked = (over: Partial<SavedGame> = {}): SavedGame => ({
+  id,
+  puzzle,
+  values: grid(),
+  pencils: grid(),
+  elapsedMs: 3_000,
+  hints: 0,
+  checks: 0,
+  ...over,
+});
+
+fresh();
+saveGame(parked());
+saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 12_000 });
+ok('leaving brings the stored clock up to where it stands', loadSaveFor(id)?.elapsedMs === 12_000);
+
+fresh();
+saveGame(parked({ elapsedMs: 12_000, hints: 2, checks: 1, past: [grid()] }));
+saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 30_000 });
+const kept = loadSaveFor(id);
+ok(
+  'and nothing else about the game',
+  kept?.hints === 2 && kept.checks === 1 && kept.past?.length === 1,
+);
+
+fresh();
+saveGame(parked({ elapsedMs: 60_000 }));
+saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 9_000 });
+ok('an older clock is not written over a newer one', loadSaveFor(id)?.elapsedMs === 60_000);
+
+fresh();
+saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 9_000 });
+ok('a puzzle with nothing stored stays that way', loadSaveFor(id) === null);
+
+fresh();
+const mine = grid();
+mine[0] = 5;
+saveGame(parked({ values: mine, elapsedMs: 3_000 }));
+saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 40_000 });
+ok(
+  'a tab with older entries changes nothing',
+  loadSaveFor(id)?.elapsedMs === 3_000 && loadSaveFor(id)?.values[0] === 5,
+);
+
+fresh();
+const marks = grid();
+marks[3] = 1 << 4;
+saveGame(parked({ pencils: marks }));
+saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 40_000 });
+ok('and nor does one with older marks', loadSaveFor(id)?.elapsedMs === 3_000);
+
+fresh();
+saveGame(parked());
+const before = loadSaveFor(id)?.savedAt ?? 0;
+saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 12_000 });
+ok(
+  'a game only looked at moves to the top of the unfinished list',
+  (loadSaveFor(id)?.savedAt ?? 0) >= before,
+);
 
 console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);
 process.exit(failures === 0 ? 0 : 1);
