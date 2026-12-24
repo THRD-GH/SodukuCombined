@@ -33,9 +33,11 @@ const documentNode = new FakeNode();
 };
 (globalThis as Record<string, unknown>).document = {
   addEventListener: (t: string, fn: Handler) => documentNode.addEventListener(t, fn),
+  // Only ever used as a marker that is on no page, so a bare object will do.
+  createElement: () => ({ contains: () => false }),
 };
 
-const { bindTap } = await import('../src/ui/pointer.ts');
+const { bindTap, expectSecondTap } = await import('../src/ui/pointer.ts');
 
 let failures = 0;
 const ok = (what: string, pass: boolean, note = ''): void => {
@@ -246,6 +248,57 @@ const control = (opts: Record<string, unknown> = {}): Control => {
     `taps ${b.taps.join()}`,
   );
 }
+
+/*
+ * A second tap that belongs to the first. The window listeners are the ones
+ * under test here, so the presses are fired at the window itself: a press that
+ * is taken away is one whose `stopImmediatePropagation` was called.
+ */
+{
+  /** A press at the window, which says afterwards whether it was taken away. */
+  const press = (x: number, y: number, at = performance.now()): boolean => {
+    let taken = false;
+    windowNode.fire('pointerdown', {
+      pointerId: 1,
+      clientX: x,
+      clientY: y,
+      timeStamp: at,
+      stopImmediatePropagation: () => {
+        taken = true;
+      },
+    });
+    return taken;
+  };
+
+  press(100, 200);
+  expectSecondTap();
+  ok('the second tap of a pair is taken away', press(100, 200));
+
+  press(100, 200);
+  expectSecondTap();
+  ok('a press in another place answers at once', !press(100, 260));
+
+  press(100, 200);
+  expectSecondTap();
+  ok(
+    'and so does one in the same place later on',
+    !press(100, 200, performance.now() + 450),
+  );
+
+  // Judged press by press for as long as the window lasts, as a panel judges
+  // them: all of a nervous triple-press belong to the gesture, not to the page.
+  press(100, 200);
+  expectSecondTap();
+  press(100, 200);
+  ok('a third press of the same flurry goes as well', press(100, 200));
+
+  // A page brought up by a key or a screen reader, with no finger on it for a
+  // while: there is no second half of a tap on the way to wait for.
+  await new Promise((r) => setTimeout(r, 1100));
+  expectSecondTap();
+  ok('a page that no finger asked for takes nothing away', !press(100, 200));
+}
+
 
 console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);
 process.exit(failures === 0 ? 0 : 1);

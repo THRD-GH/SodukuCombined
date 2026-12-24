@@ -1,5 +1,5 @@
 import { el } from '../kit/dom.ts';
-import { lastPress, takePress } from './pointer.ts';
+import { expectSecondTap, lastPress, takePress } from './pointer.ts';
 
 /**
  * Opens a modal panel. `build` receives a close callback so the content can
@@ -240,6 +240,15 @@ export function openOverlay(
     if (heading.id === '') heading.id = `panel-title-${++headingSeq}`;
     panel.setAttribute('aria-labelledby', heading.id);
   }
+  /*
+   * One of its own buttons has closed it, and a second tap of that finger would
+   * press whatever was behind it: Done in Settings opened the unfinished game
+   * under it. Not a tap beside the panel, which never reaches here: that one is
+   * meant, and the next tap there answers at once.
+   */
+  panel.addEventListener('click', () => {
+    if (!panel.isConnected) expectSecondTap();
+  });
   // The panel itself takes the keyboard, not its first button: the Enter that
   // opened it is often still on its way, and would press whatever had focus.
   panel.tabIndex = -1;

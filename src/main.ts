@@ -38,6 +38,7 @@ import {
   toast,
 } from './ui/overlay.ts';
 import { PlayScreen } from './ui/play.ts';
+import { expectSecondTap } from './ui/pointer.ts';
 import { openSettings } from './ui/settings.ts';
 import { buildStats } from './ui/stats.ts';
 import type { AppContext } from './ui/app-context.ts';
@@ -348,10 +349,19 @@ class App implements AppContext {
     // have finished a puzzle or started one since this one read the list.
     this.history = loadHistory();
     this.menuMark = storedMark();
+    const cameHere = !this.onMenu;
     this.onMenu = true;
     this.statsFrom = null;
     this.mount(buildMenu(this));
     this.syncGuard();
+    /*
+     * A finger that tapped twice left the puzzle, the win box or Stats with the
+     * first tap: the second must not deal a puzzle here, which would cost the
+     * kept board as well. Not when the page is only drawn again under an open
+     * panel or for a change in another copy, or two quick taps on the same
+     * switch would count as one.
+     */
+    if (cameHere) expectSecondTap();
   }
 
   /**
@@ -371,6 +381,8 @@ class App implements AppContext {
     this.statsFrom = from ?? null;
     this.armBack();
     this.mount(buildStats(this, level, this.statsFrom));
+    // Stats always takes the place of another page: the menu or a puzzle.
+    expectSecondTap();
   }
 
   /**
@@ -541,6 +553,8 @@ class App implements AppContext {
     const screen = new PlayScreen(this, game, seenAt);
     this.play = screen;
     this.root.append(screen.root);
+    // The board is under the finger now, wherever the tap that asked for it was.
+    expectSecondTap();
     // Nobody needs the first-game walkthrough over a puzzle already solved.
     if (!game.completed) openFirstGameTutorial();
   }
