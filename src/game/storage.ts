@@ -146,11 +146,18 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 
-function write(key: string, value: unknown): void {
+/**
+ * Says whether it wrote. Private browsing or a full quota — the game still
+ * plays, it just forgets; but a caller that noted the new stamp all the same
+ * would later take its own older game for one from another copy and put it
+ * over a newer board.
+ */
+function write(key: string, value: unknown): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Private browsing or a full quota — the game still plays, it just forgets.
+    return false;
   }
 }
 
@@ -228,7 +235,9 @@ export const loadSettings = (): Settings => {
     darkTheme,
   };
 };
-export const saveSettings = (s: Settings): void => write(KEY.settings, s);
+export const saveSettings = (s: Settings): void => {
+  write(KEY.settings, s);
+};
 
 /**
  * What the one-tap toggle does next: day from either dark theme, and back to
@@ -267,7 +276,9 @@ function onlyRecords(stored: unknown): History {
 }
 
 export const loadHistory = (): History => onlyRecords(read<unknown>(KEY.history, {}));
-export const saveHistory = (h: History): void => write(KEY.history, h);
+export const saveHistory = (h: History): void => {
+  write(KEY.history, h);
+};
 
 /**
  * The one way the list of puzzles is changed: read it from storage, change
@@ -321,17 +332,21 @@ export function latestSave(): SavedGame | null {
 }
 
 /**
- * Writes the game, and says which parked games had to go to make room.
+ * Writes the game: the stamp it carries now, or null where nothing could be
+ * written, and which parked games had to go to make room.
  *
  * The oldest used to be dropped without a word, so a game somebody had left
  * half done simply was not there the next time they looked for it. The caller
  * tells them.
  */
-export function saveGame(game: SavedGame, now = Date.now()): string[] {
-  write(saveKeyFor(game.id), { ...game, savedAt: now });
+export function saveGame(
+  game: SavedGame,
+  now = Date.now(),
+): { at: number | null; dropped: string[] } {
+  const at = write(saveKeyFor(game.id), { ...game, savedAt: now }) ? now : null;
 
   const keys = saveKeys();
-  if (keys.length <= MAX_SAVES) return [];
+  if (keys.length <= MAX_SAVES) return { at, dropped: [] };
   const byAge = keys
     .map((key) => ({ key, at: read<SavedGame | null>(key, null)?.savedAt ?? 0 }))
     .sort((a, b) => a.at - b.at);
@@ -340,7 +355,7 @@ export function saveGame(game: SavedGame, now = Date.now()): string[] {
     localStorage.removeItem(stale.key);
     dropped.push(stale.key.slice(savePrefix.length));
   }
-  return dropped;
+  return { at, dropped };
 }
 
 /**
@@ -348,19 +363,34 @@ export function saveGame(game: SavedGame, now = Date.now()): string[] {
  * clock is written, and only over the position it belongs to: a second tab that
  * was left open must not put its older entries, or its time, over newer ones.
  * A puzzle with nothing stored stays that way, whether it was never started,
- * has been solved, or was removed somewhere else. Says whether it wrote, so
- * the caller knows whether the stored game is still the one it last read.
+ * has been solved, or was removed somewhere else. Hands back the stamp the
+ * stored game carries now, or null where nothing was written, so the caller
+ * knows whether what is stored is still the copy it last read.
  */
 export function saveClock(
   game: Pick<SavedGame, 'id' | 'values' | 'pencils' | 'elapsedMs'>,
   now = Date.now(),
-): boolean {
+): number | null {
   const saved = loadSaveFor(game.id);
-  if (saved === null || saved.elapsedMs >= game.elapsedMs) return false;
+  if (saved === null || saved.elapsedMs >= game.elapsedMs) return null;
   const same = (a: number[], b: number[]): boolean => a.every((v, i) => v === b[i]);
-  if (!same(saved.values, game.values) || !same(saved.pencils, game.pencils)) return false;
-  write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: now });
-  return true;
+  if (!same(saved.values, game.values) || !same(saved.pencils, game.pencils)) return null;
+  return write(saveKeyFor(game.id), { ...saved, elapsedMs: game.elapsedMs, savedAt: now })
+    ? now
+    : null;
+}
+
+/**
+ * What the main page was drawn from: every parked game with the stamp it
+ * carries, and the list of puzzles as it stands. A main page left open while
+ * the game is played in another copy went on offering a puzzle that had been
+ * solved there, and pressing it did nothing.
+ */
+export function storedMark(): string {
+  const saves = saveKeys()
+    .map((key) => `${key}@${read<SavedGame | null>(key, null)?.savedAt ?? 0}`)
+    .sort();
+  return `${localStorage.getItem(KEY.history) ?? ''}|${saves.join(',')}`;
 }
 
 /** How many parked games are kept, for the message when one has to go. */

@@ -21,6 +21,7 @@ import {
   mergeBackup,
   saveKeyFor,
   saveSettings,
+  storedMark,
   unplayedNumbers,
 } from './game/storage.ts';
 import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
@@ -98,17 +99,22 @@ class App implements AppContext {
         return;
       }
       this.play?.catchUp();
+      this.redrawMenu();
     });
-    window.addEventListener('pageshow', () => this.play?.catchUp());
+    window.addEventListener('pageshow', () => {
+      this.play?.catchUp();
+      this.redrawMenu();
+    });
     /*
      * And two windows side by side, where neither is ever hidden: the browser
      * tells the other windows itself when a key changes, and this game's own
      * save is the one worth listening for.
      */
     window.addEventListener('storage', (e) => {
+      if (e.key === null) return;
       const open = this.play;
-      if (open === null || e.key === null) return;
-      if (e.key === saveKeyFor(open.puzzleId)) open.catchUp();
+      if (open !== null && e.key === saveKeyFor(open.puzzleId)) open.catchUp();
+      this.redrawMenu();
     });
     /*
      * The page can go without warning — a phone reclaiming a backgrounded
@@ -273,6 +279,33 @@ class App implements AppContext {
     document.documentElement.dataset.beside = this.settings.landscapeSide;
   }
 
+  /**
+   * What the main page on screen was drawn from, so that a change made in
+   * another copy of the game can be spotted.
+   */
+  private menuMark = '';
+
+  /**
+   * The main page again, where the games behind it are no longer the ones it
+   * was drawn from. A page left open went on offering "Resume S1-89" for a
+   * puzzle that had been solved in another copy, and pressing it did nothing.
+   *
+   * Only the bare page: a panel over it owns the screen, and the wait while a
+   * puzzle is being made is such a panel. The board kept from a win is held in
+   * memory, so it comes back with the page. A page somebody has scrolled stays
+   * where they left it.
+   */
+  private redrawMenu(): void {
+    if (!this.onMenu || overlaysOpen() > 0) return;
+    const mark = storedMark();
+    if (mark === this.menuMark) return;
+    this.menuMark = mark;
+    const down = window.scrollY;
+    this.history = loadHistory();
+    this.mount(buildMenu(this));
+    window.scrollTo(0, down);
+  }
+
   /** Storage was replaced underneath us (an import); start again from it. */
   reload(): void {
     // The games in storage have just been replaced, so the board kept from a
@@ -314,6 +347,7 @@ class App implements AppContext {
     // And then from storage, not from memory: another copy of the game may
     // have finished a puzzle or started one since this one read the list.
     this.history = loadHistory();
+    this.menuMark = storedMark();
     this.onMenu = true;
     this.statsFrom = null;
     this.mount(buildMenu(this));

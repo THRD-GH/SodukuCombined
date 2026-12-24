@@ -21,6 +21,7 @@ import {
   saveHistory,
   saveKeyFor,
   saveSettings,
+  storedMark,
 } from '../src/game/storage.ts';
 import { NO_VARIANTS } from '../src/core/types.ts';
 import type { History, SavedGame } from '../src/game/storage.ts';
@@ -73,9 +74,14 @@ ok('loadHistory reads an empty store', Object.keys(loadHistory()).length === 0);
  * keypad where. A store in memory stands in for the browser's.
  */
 const store = new Map<string, string>();
+/** Set while a check is about a browser whose storage has no room left. */
+let full = false;
 (globalThis as { localStorage?: unknown }).localStorage = {
   getItem: (k: string) => store.get(k) ?? null,
-  setItem: (k: string, v: string) => void store.set(k, String(v)),
+  setItem: (k: string, v: string) => {
+    if (full) throw new Error('QuotaExceededError');
+    store.set(k, String(v));
+  },
   removeItem: (k: string) => void store.delete(k),
   key: (i: number) => [...store.keys()][i] ?? null,
   clear: () => store.clear(),
@@ -222,20 +228,20 @@ ok(
 );
 
 fresh();
-saveGame(parked(), 1_000);
-ok('a game is stamped with the time it was written', loadSaveFor(id)?.savedAt === 1_000);
+ok('a game is stamped with the time it was written', saveGame(parked(), 1_000).at === 1_000);
+ok('and that is the stamp it carries', loadSaveFor(id)?.savedAt === 1_000);
 ok('and the key it is written under is the one a window listens for', saveKeyFor(id) === 'sv:v1:save:S1-1');
 
 fresh();
 saveGame(parked({ elapsedMs: 3_000 }), 1_000);
 ok(
-  'a copy that only sat there says so when it writes its time',
-  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 12_000 }, 2_000) === true,
+  'a copy that only sat there is told the stamp its time was written under',
+  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 12_000 }, 2_000) === 2_000,
 );
 ok('and the stamp moves with it', loadSaveFor(id)?.savedAt === 2_000);
 ok(
-  'and says so when it does not',
-  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 4_000 }, 3_000) === false,
+  'and nothing where it did not write',
+  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 4_000 }, 3_000) === null,
 );
 ok('leaving the stamp where it was', loadSaveFor(id)?.savedAt === 2_000);
 
@@ -245,9 +251,37 @@ theirs[0] = 5;
 saveGame(parked({ values: theirs }), 1_000);
 ok(
   'a copy with an older position writes nothing at all',
-  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 99_000 }, 2_000) === false,
+  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 99_000 }, 2_000) === null,
 );
 ok('so its stamp still points at a game it has not read', loadSaveFor(id)?.savedAt === 1_000);
+
+
+// ------------------------------------------- a stamp counts only if it was written
+
+fresh();
+saveGame(parked({ elapsedMs: 3_000 }), 1_000);
+full = true;
+ok('a game that could not be written has no stamp', saveGame(parked({ elapsedMs: 5_000 }), 2_000).at === null);
+ok(
+  'and nor has a clock that could not be written',
+  saveClock({ id, values: grid(), pencils: grid(), elapsedMs: 9_000 }, 3_000) === null,
+);
+full = false;
+ok('what is stored is still the copy from before', loadSaveFor(id)?.savedAt === 1_000);
+
+// --------------------------------------- what the main page was drawn from
+
+fresh();
+const empty = storedMark();
+saveGame(parked(), 1_000);
+const one = storedMark();
+ok('a parked game changes what the main page was drawn from', one !== empty);
+ok('and reading it again says the same', storedMark() === one);
+saveGame(parked({ elapsedMs: 9_000 }), 2_000);
+ok('so does playing on in it', storedMark() !== one);
+const played = storedMark();
+reviseHistory((history) => markFinished(history, second, 1_000, 0, 0, 5_000));
+ok('and so does a puzzle solved elsewhere', storedMark() !== played);
 
 
 console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);

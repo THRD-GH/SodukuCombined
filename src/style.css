@@ -1633,7 +1633,9 @@ body.has-bg .screen {
 /*
  * Side by side where both fit, below each other where they do not. Columns
  * would have stacked them at every width, and the main page has no height to
- * spare on the shortest phones it has to fit.
+ * spare on the shortest phones it has to fit. Each is as wide as its own words
+ * ask and no word is broken across two lines: "30 unfinished games" used to
+ * fold in half beside the finished board and take the whole row with it.
  */
 .screen.menu > .actions.pair {
   display: flex;
@@ -1641,7 +1643,10 @@ body.has-bg .screen {
 }
 
 .screen.menu > .actions.pair > .btn.wide {
-  flex: 1 1 140px;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding-left: 10px;
+  padding-right: 10px;
 }
 
 .source-meta {

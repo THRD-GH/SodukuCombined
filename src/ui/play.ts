@@ -780,15 +780,22 @@ export class PlayScreen {
    * lands, a closed tab — and the last move must not be sitting in a timer
    * when it does.
    */
-  flushSave(): void {
+  flushSave({ park = false } = {}): void {
     if (this.saveTimer !== undefined) {
       clearTimeout(this.saveTimer);
       this.saveTimer = undefined;
     }
-    this.writeSave();
+    this.writeSave(park);
   }
 
-  private writeSave(): void {
+  /**
+   * `park` is the pause, which puts an untouched puzzle down for the first
+   * time, so that a game picked up and left standing keeps its place in the
+   * unfinished list. Every other way out writes only the clock of a board
+   * nothing has been entered on: a puzzle merely opened and left again takes
+   * no number out of the pool.
+   */
+  private writeSave(park = false): void {
     // A finished puzzle keeps no save; the win cleared it deliberately.
     if (this.game.completed) return;
     const now = Date.now();
@@ -803,14 +810,15 @@ export class PlayScreen {
        * `saveClock` writes the time only over the same position and only when
        * it is higher.
        */
-      if (this.seenAt !== 0 || loadSaveFor(this.game.id) !== null) {
-        if (saveClock(this.game, now)) this.seenAt = now;
+      const first = park && this.seenAt === 0 && loadSaveFor(this.game.id) === null;
+      if (!first) {
+        const at = saveClock(this.game, now);
+        if (at !== null) this.seenAt = at;
         return;
       }
       /*
-       * Nothing of this puzzle is stored at all, by this copy or any other, so
-       * putting the opening position down takes nothing away. That is how a
-       * puzzle opened and then paused keeps its place in the unfinished list.
+       * A pause, and nothing of this puzzle is stored at all, by this copy or
+       * any other: putting the opening position down takes nothing away.
        */
     }
 
@@ -824,7 +832,7 @@ export class PlayScreen {
       this.ctx.history = reviseHistory((history) => markStarted(history, this.game.id));
     }
 
-    const dropped = saveGame({
+    const written = saveGame({
       id: this.game.id,
       puzzle: this.game.puzzle,
       values: this.game.values,
@@ -835,8 +843,16 @@ export class PlayScreen {
       // Undo and redo travel with the save; only finishing throws them away.
       ...this.game.exportHistory(),
     }, now);
-    this.seenAt = now;
-    this.changed = false;
+    /*
+     * Only a stamp that was really written is noted. Storage can be full, and
+     * a copy that took the new stamp anyway would read the older game it had
+     * failed to replace as one from another copy and put it over this board.
+     */
+    if (written.at !== null) {
+      this.seenAt = written.at;
+      this.changed = false;
+    }
+    const dropped = written.dropped;
     if (dropped.length > 0) {
       toast(
         `Only ${SAVES_KEPT} unfinished games are kept. The oldest, ${dropped.join(' and ')}, was removed.`,
