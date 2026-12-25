@@ -928,7 +928,15 @@ body.has-bg .screen {
   flex: 1 1 auto;
   min-width: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /*
+   * minmax(0, …) and not a plain 1fr: a grid track is at least as wide as the
+   * longest word in it unless it is told otherwise, so on a narrow phone with
+   * wide letters the word Restart made this column wider than the room beside
+   * the keypad, and the page slid sideways under the player's thumb. The
+   * column keeps its share of the row whatever the letters are, and the words
+   * give way instead, which with the game's own letters never happens.
+   */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(3, 1fr);
   /* Column by column, so each column is a group that belongs together. */
   grid-auto-flow: column;
@@ -939,12 +947,17 @@ body.has-bg .screen {
 .controls .actions .btn {
   font-size: 13px;
   padding: 4px 2px;
+  /* The word gives way, not the column: see the note on the grid above. */
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Undo and redo share one cell of the actions grid. */
 .undo-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
   min-width: 0;
 }
