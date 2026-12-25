@@ -88,6 +88,22 @@ window.addEventListener(
   early,
 );
 
+/*
+ * A finger is forgotten once it is up and the control it began on has had its
+ * turn. Not in the early listener above: the control's own handler reads this
+ * on the way up, and runs after it. A touch gets a new pointerId every time, so
+ * nothing was ever deleted and the map held on to a button of every screen the
+ * player had been on.
+ */
+const forgetFinger = (e: PointerEvent): void => {
+  startedOn.delete(e.pointerId);
+};
+window.addEventListener('pointerup', forgetFinger);
+window.addEventListener('pointercancel', forgetFinger);
+
+/** How many fingers are still being held. Only the checks ask. */
+export const fingersHeld = (): number => startedOn.size;
+
 export const lastPress = (): { x: number; y: number; at: number } | null => lastDown;
 
 /** A second tap this soon after the page has changed, and this near to the first, belongs to the first. */

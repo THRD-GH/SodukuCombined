@@ -49,6 +49,7 @@ const SECTIONS: [string, string[]][] = [
       'Pause: stops the clock.',
       'The white box is the clock. Tap it to hide or show the time; it keeps running.',
       'Settings offers a background behind every screen: dojo-themed patterns, or a photo of your own, which stays on your device, with a dim slider to keep it quiet.',
+      'Finished board, on the main page: the puzzle you have just solved, to look at again. A press beside the box closes the box and leaves the board. It stands there until another puzzle is on the screen, and it is not kept when the game is closed.',
     ],
   ],
   [
@@ -73,7 +74,7 @@ const SECTIONS: [string, string[]][] = [
       'Six ranks, White belt through to 1st Dan, the same ladder as every DanDoku game. Every variant mix has its own pool of numbered puzzles at each rank.',
       'Tap Play Random for a puzzle you have not played, or Play # to choose a number. Holding Play Random opens the same list.',
       'Puzzle S3-10 is plain sudoku, X3-10 has the diagonals on, XJ3-10 adds jigsaw, and so on. The same id always builds the same puzzle on every device.',
-      'Each pool keeps separate history. Only unplayed puzzles are offered. To put one back in, hold its pink row in Stats.',
+      'Each pool keeps separate history. Only unplayed puzzles are offered, and a puzzle with a game stored is never one of them. To put a puzzle back in, tap its pink row in Stats and answer the question, or hold the row to do it at once.',
     ],
   ],
   [
@@ -81,8 +82,8 @@ const SECTIONS: [string, string[]][] = [
     [
       'The totals and unfinished list cover everything; the per-level rows show the pool for the variant mix currently chosen on the menu.',
       'Each row shows your best time, the date you set it, and the hints and checks it took.',
-      'Pink rows are used up; green rows have been put back into the pool.',
-      '“Unfinished games” lists every puzzle you started and never solved, with the one you touched most recently at the top. Hold one to pick it up, exactly where you left it.',
+      'Pink rows are used up; green rows have been put back into the pool. A row with a game stored opens that game instead, by a tap or by a hold.',
+      '“Unfinished games” lists every puzzle you started and never solved, with the one you touched most recently at the top. Hold one to pick it up, exactly where you left it. Throwing a game away takes that game and nothing else: a puzzle you had solved before keeps its best time.',
     ],
   ],
 ];

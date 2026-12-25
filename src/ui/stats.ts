@@ -100,7 +100,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     const games = unfinishedGames();
     unfinishedSummary.textContent =
       games.length === 0
-        ? 'No unfinished games. Every puzzle you have opened is solved.'
+        ? 'No unfinished games. Nothing is lying around half done.'
         : `${games.length} unfinished ${games.length === 1 ? 'game' : 'games'}. Tap one to pick it up.`;
 
     clear(unfinishedRows);

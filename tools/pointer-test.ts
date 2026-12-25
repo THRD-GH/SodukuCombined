@@ -11,33 +11,42 @@ interface Handler {
   (e: Record<string, unknown>): void;
 }
 
-/** A standing-in element: listeners by type, and a way to fire them. */
+/**
+ * A standing-in element: listeners by type, and a way to fire them. Capture and
+ * bubble are kept apart, because that is the difference between hearing a press
+ * before the control does and hearing it after, and the game relies on both.
+ */
 class FakeNode {
-  readonly handlers = new Map<string, Handler[]>();
-  addEventListener(type: string, fn: Handler): void {
+  readonly handlers = new Map<string, { fn: Handler; capture: boolean }[]>();
+  addEventListener(type: string, fn: Handler, opts?: boolean | { capture?: boolean }): void {
+    const capture = typeof opts === 'boolean' ? opts : (opts?.capture ?? false);
     const list = this.handlers.get(type) ?? [];
-    list.push(fn);
+    list.push({ fn, capture });
     this.handlers.set(type, list);
   }
-  fire(type: string, event: Record<string, unknown> = {}): void {
-    for (const fn of this.handlers.get(type) ?? []) fn(event);
+  fire(type: string, event: Record<string, unknown> = {}, phase: 'capture' | 'bubble' | 'both' = 'both'): void {
+    for (const { fn, capture } of this.handlers.get(type) ?? []) {
+      if (phase === 'both' || (phase === 'capture') === capture) fn(event);
+    }
   }
 }
 
 const windowNode = new FakeNode();
 const documentNode = new FakeNode();
 (globalThis as Record<string, unknown>).window = {
-  addEventListener: (t: string, fn: Handler) => windowNode.addEventListener(t, fn),
+  addEventListener: (t: string, fn: Handler, opts?: boolean | { capture?: boolean }) =>
+    windowNode.addEventListener(t, fn, opts),
   setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
   clearTimeout: (id: number) => clearTimeout(id),
 };
 (globalThis as Record<string, unknown>).document = {
-  addEventListener: (t: string, fn: Handler) => documentNode.addEventListener(t, fn),
+  addEventListener: (t: string, fn: Handler, opts?: boolean | { capture?: boolean }) =>
+    documentNode.addEventListener(t, fn, opts),
   // Only ever used as a marker that is on no page, so a bare object will do.
   createElement: () => ({ contains: () => false }),
 };
 
-const { bindTap, expectSecondTap } = await import('../src/ui/pointer.ts');
+const { bindTap, expectSecondTap, fingersHeld } = await import('../src/ui/pointer.ts');
 const { stopFor } = await import('../src/ui/dial.ts');
 
 let failures = 0;
@@ -95,17 +104,40 @@ const control = (opts: Record<string, unknown> = {}): Control => {
     longs,
     doubles,
     down: (id, index) => {
-      windowNode.fire('pointerdown', event(id, index));
+      windowNode.fire('pointerdown', event(id, index), 'capture');
       node.fire('pointerdown', event(id, index));
+      windowNode.fire('pointerdown', event(id, index), 'bubble');
     },
     up: (id, index) => {
-      windowNode.fire('pointerup', event(id, index ?? -1));
+      windowNode.fire('pointerup', event(id, index ?? -1), 'capture');
       node.fire('pointerup', event(id, index ?? -1));
+      windowNode.fire('pointerup', event(id, index ?? -1), 'bubble');
     },
     cancel: (id) => node.fire('pointercancel', event(id, -1)),
     leave: (id) => node.fire('pointerleave', event(id, -1)),
   };
 };
+
+// ------------------------------------------------------- forgetting a finger
+/*
+ * A touch gets a new pointerId every time, so a control remembered by its id
+ * was never forgotten: one button of every screen the player had been on was
+ * held on to, and the page behind it with it.
+ */
+{
+  const key = control();
+  ok('nothing is held before a finger lands', fingersHeld() === 0);
+  key.down(1, 3);
+  key.down(2, 7);
+  ok('two fingers down, two held', fingersHeld() === 2);
+  key.up(1, 3);
+  ok('one lifts, one left', fingersHeld() === 1);
+  key.up(2, 7);
+  ok('both up and nothing is held', fingersHeld() === 0);
+  key.down(3, 1);
+  windowNode.fire('pointercancel', { pointerId: 3 }, 'bubble');
+  ok('a finger the browser took away is forgotten as well', fingersHeld() === 0);
+}
 
 // ------------------------------------------------ two thumbs on the keypad
 {

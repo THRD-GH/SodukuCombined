@@ -299,7 +299,12 @@ textarea {
 .screen {
   width: 100%;
   max-width: 520px;
-  padding: 8px 8px 16px;
+  /* Held sideways, a phone puts its notch over one of the long edges and keeps
+     a strip of screen there for itself. The page is laid out underneath it
+     (viewport-fit=cover), so the sides have to keep clear: the main page ran
+     up to 37 pixels under the notch, where the puzzle keeps its own padding. */
+  padding: 8px max(8px, env(safe-area-inset-right, 0px)) 16px
+    max(8px, env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1731,6 +1736,10 @@ body.has-bg .screen {
   max-width: 480px;
   max-height: 86vh;
   overflow: auto;
+  /* As high as the bar at the foot, which stays put while the rest scrolls.
+     Without it the browser brought a field the keyboard had covered just far
+     enough to sit behind that bar, so the row being typed into was hidden. */
+  scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
   box-shadow: 8px 8px 0 var(--shadow);
 }
 

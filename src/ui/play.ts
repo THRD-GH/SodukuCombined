@@ -95,6 +95,9 @@ export class PlayScreen {
     this.root = el('div', { class: 'screen play' });
     this.build();
 
+    // A game picked up again comes back with its mistakes marked, as it was
+    // left. They used to appear only after the next entry.
+    this.flagAsYouGo();
     this.render();
     this.start();
   }
@@ -615,6 +618,18 @@ export class PlayScreen {
     this.scheduleSave();
   }
 
+  /**
+   * Flagged as you go, for a relaxed game. Check stays the deliberate, counted
+   * version for anyone who would rather find their own mistakes.
+   *
+   * Wherever the board changes, because the flags belong to the board as it
+   * stands: set only after a move forward, they stayed on cells that undo had
+   * emptied and missed a mistake that redo put back.
+   */
+  private flagAsYouGo(): void {
+    if (this.ctx.settings.instantCheck) this.game.flagMistakes();
+  }
+
   private doUndo(): void {
     // A solved puzzle is done with. Winding it back would clear `completed`,
     // which puts the save back and offers the puzzle under Resume while the
@@ -626,6 +641,7 @@ export class PlayScreen {
     }
     this.board.spotlight([]);
     this.recentTaps.length = 0;
+    this.flagAsYouGo();
     this.render();
     this.scheduleSave();
   }
@@ -638,6 +654,7 @@ export class PlayScreen {
     }
     this.board.spotlight([]);
     this.recentTaps.length = 0;
+    this.flagAsYouGo();
     this.render();
     this.scheduleSave();
     if (!this.game.completed && this.game.isSolved()) this.win();
@@ -649,9 +666,7 @@ export class PlayScreen {
     // A hint's spotlight describes a position; any change to the board
     // outdates it. Undo and redo below do the same.
     this.board.spotlight([]);
-    // Flagged as you go, for a relaxed game — Check stays the deliberate,
-    // counted version for anyone who would rather find their own mistakes.
-    if (this.ctx.settings.instantCheck) this.game.flagMistakes();
+    this.flagAsYouGo();
     this.render();
     this.scheduleSave();
     if (!this.game.completed && this.game.isSolved()) this.win();
