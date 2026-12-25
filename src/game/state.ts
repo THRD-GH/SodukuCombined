@@ -331,11 +331,57 @@ export class Game {
     this.importHistory({ past: from.past, future: from.future });
   }
 
-  /** Candidate masks from the entries placed, pinned and unpropagated. */
-  private startFromValues(): Uint16Array {
-    const start = new Uint16Array(CELLS).fill(0b111111111);
-    for (let i = 0; i < CELLS; i++) if (this.values[i] !== 0) start[i] = bit(this.values[i]);
-    return start;
+  /**
+   * The candidates the board itself shows: every digit not already placed in
+   * anything the cell can see. Exactly what Compute Candidates pencils in, so
+   * anything read off these is something the player can check.
+   */
+  private boardCandidates(): Uint16Array {
+    const cand = new Uint16Array(CELLS);
+    for (let i = 0; i < CELLS; i++) {
+      if (this.values[i] !== 0) {
+        cand[i] = bit(this.values[i]);
+        continue;
+      }
+      let mask = 0b111111111;
+      for (const p of this.geometry.peers[i]) {
+        if (this.values[p] !== 0) mask &= ~bit(this.values[p]);
+      }
+      cand[i] = mask;
+    }
+    return cand;
+  }
+
+  /** A cell with one candidate left, the first by index. */
+  private nakedSingleOn(cand: Uint16Array): { cell: number; digit: number } | null {
+    for (let i = 0; i < CELLS; i++) {
+      if (this.values[i] !== 0) continue;
+      const m = cand[i];
+      if (m !== 0 && (m & (m - 1)) === 0) return { cell: i, digit: 32 - Math.clz32(m) };
+    }
+    return null;
+  }
+
+  /** A digit with one home left in one group, the first such group. */
+  private hiddenSingleOn(cand: Uint16Array): { cell: number; digit: number } | null {
+    for (const unit of this.geometry.units) {
+      let placed = 0;
+      for (const c of unit) if (this.values[c] !== 0) placed |= bit(this.values[c]);
+      for (let digit = 1; digit <= 9; digit++) {
+        const b = bit(digit);
+        if (placed & b) continue;
+        let homes = 0;
+        let where = -1;
+        for (const c of unit) {
+          if (this.values[c] === 0 && (cand[c] & b) !== 0) {
+            homes++;
+            where = c;
+          }
+        }
+        if (homes === 1) return { cell: where, digit };
+      }
+    }
+    return null;
   }
 
   /**
@@ -346,22 +392,44 @@ export class Game {
    * may be wrong or incomplete, and a hint built on those could mislead.
    */
   nextLogicalStep(): Step | null {
-    const start = this.startFromValues();
+    const board = this.boardCandidates();
 
     /*
-     * Run forward until a step actually answers a cell. The early steps are
-     * often broad eliminations touching many cells at once, which is true but
-     * useless as a hint. What a player wants is a cell they can fill and the
-     * reason for it, so an elimination is only offered if nothing answers.
+     * A single the player can count for themselves comes first, and it is
+     * found here rather than through the solver: the solver reports the cells
+     * a technique *changed*, and a cell that is already down to one candidate
+     * changes nothing, so it was passed over in favour of a cell further on
+     * whose answer needed other placements first. One hint in seven then said
+     * "only one candidate is left in it" about a cell showing two.
      */
-    let fallback: Step | null = null;
+    const naked = this.nakedSingleOn(board);
+    if (naked !== null) {
+      return { technique: 'naked single', difficulty: 1, cells: [naked.cell], solved: naked };
+    }
+    const hidden = this.hiddenSingleOn(board);
+    if (hidden !== null) {
+      return { technique: 'hidden single', difficulty: 1, cells: [hidden.cell], solved: hidden };
+    }
+
+    /*
+     * Nothing on the board settles a cell by itself, so the solver is walked
+     * forward until it answers one. A broad elimination is true but useless on
+     * its own as a hint, and applying it would change nothing on the board, so
+     * the answer is still what is offered — with the step that has to come
+     * first named beside it, since that is the part that can be checked now.
+     */
+    const start = Uint16Array.from(board);
+    let first: Step | null = null;
     for (let guard = 0; guard < 80; guard++) {
       const step = nextStep(start, this.geometry);
       if (step === null) break;
-      if (step.solved) return step;
-      fallback ??= step;
+      first ??= step;
+      if (step.solved) {
+        if (step === first) return step;
+        return { ...step, after: { technique: first.technique, cells: first.cells } };
+      }
     }
-    return fallback;
+    return first;
   }
 
   /**

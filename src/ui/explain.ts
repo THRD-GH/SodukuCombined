@@ -106,6 +106,19 @@ export function explainStep(step: Step): string {
   const reason = explainTechnique(step.technique);
   if (step.solved) {
     const { cell, digit } = step.solved;
+    /*
+     * Not every answer is on the board yet. Where it is not, the reason given
+     * is the step that comes first, because that is the one that can be
+     * checked; saying the later one outright described a board the player did
+     * not have in front of them.
+     */
+    if (step.after !== undefined) {
+      return (
+        `${cellName(cell)} must be ${digit}, though not from the board as it stands. ` +
+        `${explainTechnique(step.after.technique)} Follow that through and ` +
+        `${cellName(cell)} is settled.`
+      );
+    }
     return `${cellName(cell)} must be ${digit}. ${reason}`;
   }
   const count = step.cells.length;

@@ -534,7 +534,9 @@ export class PlayScreen {
       panel = el(
         'div',
         { class: 'panel hint' },
-        el('h2', {}, describeTechnique(step.technique)),
+        // Named by the step that can be checked now, which is the one the
+        // text explains when the answer itself is further off.
+        el('h2', {}, describeTechnique(step.after?.technique ?? step.technique)),
         el('p', {}, explainStep(step)),
         el(
           'p',

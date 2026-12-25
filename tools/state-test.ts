@@ -58,6 +58,91 @@ const wrongDigit = (puzzle.solution[firstEmpty] % 9) + 1;
 wrongGame.forceDigit(firstEmpty, wrongDigit, { tidyCandidates: false } as never);
 ok('a wrong entry is counted', wrongGame.wrongCount() === 1);
 
+/*
+ * What a hint says has to be on the board the player is looking at. The solver
+ * reports the cells a technique *changed*, so a cell already down to one
+ * candidate was passed over for one further on whose answer needed other
+ * placements first, and the hint then said "only one candidate is left in it"
+ * about a cell showing two. One hint in seven, S1-1 among them.
+ */
+const bit = (d: number): number => 1 << (d - 1);
+const popcount = (m: number): number => {
+  let n = 0;
+  while (m) {
+    m &= m - 1;
+    n++;
+  }
+  return n;
+};
+
+/** The candidates the board shows: what Compute Candidates would pencil in. */
+const onTheBoard = (g: Game): number[] => {
+  const out = new Array<number>(81).fill(0);
+  for (let i = 0; i < 81; i++) {
+    if (g.values[i] !== 0) {
+      out[i] = bit(g.values[i]);
+      continue;
+    }
+    let mask = 0b111111111;
+    for (const p of g.geometry.peers[i]) if (g.values[p] !== 0) mask &= ~bit(g.values[p]);
+    out[i] = mask;
+  }
+  return out;
+};
+
+/** Is the technique the hint names there to be seen from the entries? */
+const standsUp = (g: Game, step: NonNullable<ReturnType<Game['nextLogicalStep']>>): boolean => {
+  if (step.solved === null) return true;
+  // A step that names what comes first says so itself; nothing to check here.
+  if (step.after !== undefined) return true;
+  const cand = onTheBoard(g);
+  const { cell, digit } = step.solved;
+  if (step.technique === 'naked single') return popcount(cand[cell]) === 1;
+  if (step.technique === 'hidden single') {
+    return g.geometry.units.some((unit) => {
+      if (!unit.includes(cell)) return false;
+      const homes = unit.filter((c) => g.values[c] === 0 && (cand[c] & bit(digit)) !== 0);
+      return homes.length === 1 && homes[0] === cell;
+    });
+  }
+  // The harder techniques narrow candidates; the step is the solver's own.
+  return true;
+};
+
+const walked = new Game(id, puzzle);
+let hints = 0;
+let wrongAnswer = 0;
+let notOnTheBoard = 0;
+for (let guard = 0; guard < 90 && !walked.isSolved(); guard++) {
+  const step = walked.nextLogicalStep();
+  if (step === null || step.solved === null) break;
+  hints++;
+  if (step.solved.digit !== puzzle.solution[step.solved.cell]) wrongAnswer++;
+  if (!standsUp(walked, step)) notOnTheBoard++;
+  walked.forceDigit(step.solved.cell, step.solved.digit, { tidyCandidates: false } as never);
+}
+ok('hints alone finish the first puzzle', walked.isSolved());
+ok('every hint names the right digit', hints > 0 && wrongAnswer === 0);
+ok('and nothing a hint claims is missing from the board', notOnTheBoard === 0);
+
+/* A cell with one candidate left is the hint, not a cell further on. */
+const single = new Game(id, puzzle);
+const cand = onTheBoard(single);
+const lone = cand.findIndex((m, i) => single.values[i] === 0 && popcount(m) === 1);
+if (lone === -1) {
+  ok('the first puzzle opens with a cell down to one candidate', false);
+} else {
+  const step = single.nextLogicalStep();
+  ok(
+    'a cell down to one candidate is what the hint names',
+    step !== null && step.solved !== null && popcount(onTheBoard(single)[step.solved.cell]) === 1,
+  );
+  ok(
+    'and it is called a naked single',
+    step !== null && step.technique === 'naked single' && step.after === undefined,
+  );
+}
+
 // ---------------------------------------------------------------- history
 let history: History = {};
 history = markFinished(history, id, 0, 0, 0, 1000);
