@@ -98,3 +98,23 @@ node tools/state-test.ts
 
 The rules that no screenshot would show: what a restart leaves behind, what a
 finish stores, what counts as a wrong entry. Runs in a second.
+
+## Hint checks
+
+```bash
+node tools/hint-test.ts
+```
+
+Fifteen puzzles played with nothing but hints, across the mixes and the belts,
+with every reason read back against the board of that moment. A hint that says
+"only one digit is left in it" about a cell showing two is the fault this
+catches, and no screenshot would show it. Ten seconds.
+
+## Pointer checks
+
+```bash
+node tools/pointer-test.ts
+```
+
+The rules behind a tap: which press a click belongs to, what a second tap after
+a page has come up does, and where on the difficulty dial a press counts.

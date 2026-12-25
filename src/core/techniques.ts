@@ -462,12 +462,6 @@ export interface Step {
   cells: number[];
   /** A cell it answered outright, if any. */
   solved: { cell: number; digit: number } | null;
-  /**
-   * Set when the answer does not follow from the board as it stands: the step
-   * that has to come first, which is the one the player can check now. A hint
-   * that named the later step alone said things the board did not show.
-   */
-  after?: { technique: string; cells: number[] };
 }
 
 /**

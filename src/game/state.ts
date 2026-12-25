@@ -2,9 +2,19 @@ import { CELLS, bit, maskToDigit, popcount } from '../core/grid.ts';
 import { buildGeometry } from '../core/geometry.ts';
 import type { Geometry } from '../core/geometry.ts';
 import { nextStep } from '../core/techniques.ts';
-import type { Step } from '../core/techniques.ts';
+import { findHint } from '../core/hint.ts';
+import type { Hint } from '../core/hint.ts';
 import type { Puzzle, PuzzleId } from '../core/types.ts';
 import type { Settings } from './storage.ts';
+
+/**
+ * What a hint has to offer. A step carries its own reason; `beyond` carries
+ * only the answer, for the positions whose next digit needs more than a hint
+ * can put on the board.
+ */
+export type HintOffer =
+  | { kind: 'step'; hint: Hint }
+  | { kind: 'beyond'; cell: number; digit: number };
 
 interface CellDelta {
   index: number;
@@ -352,84 +362,37 @@ export class Game {
     return cand;
   }
 
-  /** A cell with one candidate left, the first by index. */
-  private nakedSingleOn(cand: Uint16Array): { cell: number; digit: number } | null {
-    for (let i = 0; i < CELLS; i++) {
-      if (this.values[i] !== 0) continue;
-      const m = cand[i];
-      if (m !== 0 && (m & (m - 1)) === 0) return { cell: i, digit: 32 - Math.clz32(m) };
-    }
-    return null;
-  }
-
-  /** A digit with one home left in one group, the first such group. */
-  private hiddenSingleOn(cand: Uint16Array): { cell: number; digit: number } | null {
-    for (const unit of this.geometry.units) {
-      let placed = 0;
-      for (const c of unit) if (this.values[c] !== 0) placed |= bit(this.values[c]);
-      for (let digit = 1; digit <= 9; digit++) {
-        const b = bit(digit);
-        if (placed & b) continue;
-        let homes = 0;
-        let where = -1;
-        for (const c of unit) {
-          if (this.values[c] === 0 && (cand[c] & b) !== 0) {
-            homes++;
-            where = c;
-          }
-        }
-        if (homes === 1) return { cell: where, digit };
-      }
-    }
-    return null;
-  }
-
   /**
-   * What a solver would do next from the answers currently on the board, so a
-   * hint can explain itself instead of just filling a digit in silently.
+   * What a hint offers: a cell the board settles, with the first step on the
+   * way to it, or else a cell that only a technique too wide to point at will
+   * settle. Null when nothing settles one at all.
    *
    * Worked from the entries alone, deliberately: the player's own pencil marks
    * may be wrong or incomplete, and a hint built on those could mislead.
    */
-  nextLogicalStep(): Step | null {
-    const board = this.boardCandidates();
+  hint(): HintOffer | null {
+    const found = findHint([...this.values], {
+      units: this.geometry.units,
+      peers: this.geometry.peers,
+      overlaps: this.geometry.overlaps,
+      lines: this.geometry.lines,
+      order: this.geometry.readOrder,
+    });
+    if (found !== null) return { kind: 'step', hint: found };
 
     /*
-     * A single the player can count for themselves comes first, and it is
-     * found here rather than through the solver: the solver reports the cells
-     * a technique *changed*, and a cell that is already down to one candidate
-     * changes nothing, so it was passed over in favour of a cell further on
-     * whose answer needed other placements first. One hint in seven then said
-     * "only one candidate is left in it" about a cell showing two.
+     * Nothing a hint can point at settles a cell here. What is left are the
+     * wings and the chains, which rest on more cells than a hint can mark and
+     * on cases the player has to run through, so the digit is still offered
+     * and the hint says plainly that it cannot show the way to it.
      */
-    const naked = this.nakedSingleOn(board);
-    if (naked !== null) {
-      return { technique: 'naked single', difficulty: 1, cells: [naked.cell], solved: naked };
-    }
-    const hidden = this.hiddenSingleOn(board);
-    if (hidden !== null) {
-      return { technique: 'hidden single', difficulty: 1, cells: [hidden.cell], solved: hidden };
-    }
-
-    /*
-     * Nothing on the board settles a cell by itself, so the solver is walked
-     * forward until it answers one. A broad elimination is true but useless on
-     * its own as a hint, and applying it would change nothing on the board, so
-     * the answer is still what is offered — with the step that has to come
-     * first named beside it, since that is the part that can be checked now.
-     */
-    const start = Uint16Array.from(board);
-    let first: Step | null = null;
+    const cand = this.boardCandidates();
     for (let guard = 0; guard < 80; guard++) {
-      const step = nextStep(start, this.geometry);
+      const step = nextStep(cand, this.geometry);
       if (step === null) break;
-      first ??= step;
-      if (step.solved) {
-        if (step === first) return step;
-        return { ...step, after: { technique: first.technique, cells: first.cells } };
-      }
+      if (step.solved !== null) return { kind: 'beyond', ...step.solved };
     }
-    return first;
+    return null;
   }
 
   /**

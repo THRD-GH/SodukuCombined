@@ -21,9 +21,9 @@ import { Board } from './board.ts';
 import { clear, el, formatTime } from '../kit/dom.ts';
 import { keepClear } from './keep-clear.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
-import { cellName, describeTechnique, explainStep } from './explain.ts';
+import { cellName, describeTechnique } from './explain.ts';
+import { hintText } from './hint-text.ts';
 import { clockIcon, pencilIcon, undoArrow } from './icons.ts';
-import type { Step } from '../core/techniques.ts';
 import { bindTap } from './pointer.ts';
 import type { AppContext } from './app-context.ts';
 import { openActionMenu } from './action-menu.ts';
@@ -501,43 +501,53 @@ export class PlayScreen {
       return;
     }
 
-    const step = this.game.nextLogicalStep();
-    if (step === null) {
+    const offer = this.game.hint();
+    if (offer === null) {
       // Nothing left to deduce: either it is finished, or plain logic has run
       // out on a board that is right as far as it goes.
       toast(this.game.isSolved() ? 'Solved' : 'No further step from plain logic here');
       return;
     }
+    const answer = offer.kind === 'step' ? offer.hint : offer;
+    const { title, answer: says, why } = hintText(offer, this.game.geometry.names);
 
-    // Point at what the step is about: the answered cell, or the cells it
-    // narrows — capped, because a broad elimination can touch half the grid.
-    const focus = step.solved ? [step.solved.cell] : step.cells.slice(0, 12);
-    this.board.spotlight(focus);
+    /*
+     * The cells the reason speaks of, and the one it settles. A fish names
+     * eight cells or more, so the list in the panel is capped; the board
+     * marks them all.
+     */
+    const marks = [
+      ...new Set([answer.cell, ...(offer.kind === 'step' ? offer.hint.first.cells : [])]),
+    ];
+    this.board.spotlight(marks);
     this.render();
-    const extra = step.solved ? 0 : step.cells.length - focus.length;
+    const focus = marks.slice(0, 12);
+    const extra = marks.length - focus.length;
     let panel!: HTMLElement;
     let letGo = (): void => undefined;
 
     openOverlay((close) => {
-      const fill = el('button', { class: 'btn primary' }, step.solved ? 'Fill it in' : 'Apply');
+      const fill = el('button', { class: 'btn primary' }, 'Fill it in');
       fill.addEventListener('click', () => {
         close();
         this.board.spotlight([]);
-        this.applyStep(step);
+        this.game.hints++;
+        this.game.forceDigit(answer.cell, answer.digit, this.ctx.settings);
+        this.game.selected = answer.cell;
+        this.afterMove();
       });
       const dismiss = el('button', { class: 'btn' }, 'Just show me');
       dismiss.addEventListener('click', () => {
         close();
-        if (step.solved) this.game.selected = step.solved.cell;
+        this.game.selected = answer.cell;
         this.render();
       });
       panel = el(
         'div',
         { class: 'panel hint' },
-        // Named by the step that can be checked now, which is the one the
-        // text explains when the answer itself is further off.
-        el('h2', {}, describeTechnique(step.after?.technique ?? step.technique)),
-        el('p', {}, explainStep(step)),
+        el('h2', {}, title),
+        el('p', { class: 'summary' }, says),
+        el('p', {}, why),
         el(
           'p',
           { class: 'summary' },
@@ -554,23 +564,6 @@ export class PlayScreen {
       spots: this.board.nodesOf(focus),
       widest: 480,
     });
-  }
-
-  /** Carry out the hinted step: fill the answer, or pencil the eliminations. */
-  private applyStep(step: Step): void {
-    if (step.solved) {
-      this.game.hints++;
-      this.game.forceDigit(step.solved.cell, step.solved.digit, this.ctx.settings);
-      this.game.selected = step.solved.cell;
-      this.afterMove();
-      return;
-    }
-    // No single answer, so the value is in the narrowed candidates.
-    const filled = this.game.fillAllCandidates();
-    this.game.hints++;
-    toast(filled > 0 ? `Candidates updated in ${filled} cells` : 'Candidates already up to date');
-    this.render();
-    this.scheduleSave();
   }
 
   /**

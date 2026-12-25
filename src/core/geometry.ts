@@ -26,6 +26,12 @@ export interface Geometry {
    * digit confined to the overlap of `a` cannot appear in the rest of `b`.
    */
   overlaps: { a: number; b: number; shared: number[] }[];
+  /** What to call each unit in a hint: "row 4", "the main diagonal". */
+  names: string[];
+  /** Units in the order they read most easily, regions before lines. */
+  readOrder: number[];
+  /** The rows and the columns, the two sets a fish is read across. */
+  lines: [number[], number[]];
 }
 
 /** The four hyper windows: 3x3 boxes at rows/cols 2-4 and 6-8 (1-based). */
@@ -61,6 +67,9 @@ export function percentUnits(): { slash: number[]; windows: number[][] } {
   return { slash: diagonalCells()[1], windows: [windows[0], windows[3]] };
 }
 
+/** The four hyper windows, in the order windowCells() builds them. */
+const WINDOW_NAMES = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+
 const groupsFromMap = (map: number[]): number[][] => {
   const groups: number[][] = Array.from({ length: 9 }, () => []);
   for (let i = 0; i < CELLS; i++) groups[map[i]].push(i);
@@ -73,11 +82,26 @@ export function buildGeometry(
   colours: number[] | null = null,
 ): Geometry {
   const units: number[][] = [];
-  for (let r = 0; r < 9; r++) units.push(Array.from({ length: 9 }, (_, c) => r * 9 + c));
-  for (let c = 0; c < 9; c++) units.push(Array.from({ length: 9 }, (_, r) => r * 9 + c));
-  units.push(...groupsFromMap(boxes));
-  if (variants.x) units.push(...diagonalCells());
-  if (variants.hyper) units.push(...windowCells());
+  /*
+   * Names are built alongside the units, in step with them, so that a hint
+   * naming "the top-left window" cannot drift from the group it marks.
+   */
+  const names: string[] = [];
+  const add = (cells: number[], name: string): void => {
+    units.push(cells);
+    names.push(name);
+  };
+  const addAll = (groups: number[][], naming: (n: number) => string): void => {
+    groups.forEach((cells, n) => {
+      add(cells, naming(n));
+    });
+  };
+
+  for (let r = 0; r < 9; r++) add(Array.from({ length: 9 }, (_, c) => r * 9 + c), `row ${r + 1}`);
+  for (let c = 0; c < 9; c++) add(Array.from({ length: 9 }, (_, r) => r * 9 + c), `column ${c + 1}`);
+  addAll(groupsFromMap(boxes), (n) => `${variants.jigsaw ? 'region' : 'box'} ${n + 1}`);
+  if (variants.x) addAll(diagonalCells(), (n) => (n === 0 ? 'the main diagonal' : 'the anti-diagonal'));
+  if (variants.hyper) addAll(windowCells(), (n) => `the ${WINDOW_NAMES[n]} window`);
   /*
    * Percent shares its pieces with X (the anti-diagonal) and hyper (two of
    * the four windows), so with those also on it only adds what is not
@@ -86,10 +110,13 @@ export function buildGeometry(
    */
   if (variants.percent) {
     const { slash, windows } = percentUnits();
-    if (!variants.x) units.push(slash);
-    if (!variants.hyper) units.push(...windows);
+    if (!variants.x) add(slash, 'the anti-diagonal');
+    if (!variants.hyper) {
+      add(windows[0], 'the top-left window');
+      add(windows[1], 'the bottom-right window');
+    }
   }
-  if (variants.colour && colours) units.push(...groupsFromMap(colours));
+  if (variants.colour && colours) addAll(groupsFromMap(colours), (n) => `colour group ${n + 1}`);
 
   const unitsOf: number[][] = Array.from({ length: CELLS }, () => []);
   units.forEach((unit, u) => unit.forEach((cell) => unitsOf[cell].push(u)));
@@ -120,7 +147,33 @@ export function buildGeometry(
     }
   }
 
-  return { variants, boxes, colours: variants.colour ? colours : null, units, unitsOf, peers, overlaps };
+  /*
+   * A digit missing from a region is the easiest thing to see on a board, a
+   * line next, and the variant groups last, so that is the order a hint looks
+   * for one in when several would do.
+   */
+  const readOrder = [
+    ...Array.from({ length: 9 }, (_, n) => 18 + n),
+    ...Array.from({ length: 18 }, (_, n) => n),
+    ...Array.from({ length: units.length - 27 }, (_, n) => 27 + n),
+  ];
+  const lines: [number[], number[]] = [
+    Array.from({ length: 9 }, (_, n) => n),
+    Array.from({ length: 9 }, (_, n) => 9 + n),
+  ];
+
+  return {
+    variants,
+    boxes,
+    colours: variants.colour ? colours : null,
+    units,
+    unitsOf,
+    peers,
+    overlaps,
+    names,
+    readOrder,
+    lines,
+  };
 }
 
 /** True when `map` is a valid 9-region map: ids 0..8, nine cells each. */
