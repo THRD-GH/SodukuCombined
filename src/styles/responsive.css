@@ -374,7 +374,11 @@
   .screen.menu {
     max-width: none;
     width: 100%;
-    padding: 8px;
+    /* These are the windows of a phone held sideways, which is where the notch
+       is over a long edge, so the sides keep clear of it as the upright page
+       does. A plain 8px here won over that. */
+    padding: 8px max(8px, env(safe-area-inset-right, 0px)) 8px
+      max(8px, env(safe-area-inset-left, 0px));
     gap: 8px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
