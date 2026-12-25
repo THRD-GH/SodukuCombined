@@ -38,6 +38,7 @@ const documentNode = new FakeNode();
 };
 
 const { bindTap, expectSecondTap } = await import('../src/ui/pointer.ts');
+const { stopFor } = await import('../src/ui/dial.ts');
 
 let failures = 0;
 const ok = (what: string, pass: boolean, note = ''): void => {
@@ -297,6 +298,36 @@ const control = (opts: Record<string, unknown> = {}): Control => {
   await new Promise((r) => setTimeout(r, 1100));
   expectSecondTap();
   ok('a page that no finger asked for takes nothing away', !press(100, 200));
+}
+
+
+/*
+ * The difficulty dial, in its own 100 by 100 box. A press used to be clamped
+ * into the sweep wherever it landed, so the middle of the knob set Blue belt
+ * and a few pixels either side of the bottom set White belt or Black belt.
+ */
+{
+  /** A point `r` from the middle, `deg` clockwise from 12 o'clock. */
+  const at = (r: number, deg: number): [number, number] => {
+    const a = (deg * Math.PI) / 180;
+    return [50 + r * Math.sin(a), 50 - r * Math.cos(a)];
+  };
+
+  ok('the first stop answers', stopFor(...at(32, -120)) === 1);
+  ok('and the last', stopFor(...at(32, 120)) === 6);
+  ok('and the one straight up is the nearer of the middle two', stopFor(...at(32, 0)) === 4);
+  ok('a press on a number answers too', stopFor(...at(44, -72)) === 2);
+  ok('a press between two stops goes to the nearer', stopFor(...at(32, -60)) === 2);
+  ok('half a stop past the end still means the end', stopFor(...at(32, -140)) === 1);
+
+  ok('the middle of the knob is no angle at all', stopFor(50, 50) === null);
+  ok('nor is a press just off it', stopFor(...at(6, 90)) === null);
+  ok('straight down is the gap, not the first stop', stopFor(...at(24, 180)) === null);
+  ok('a hair left of straight down neither', stopFor(...at(24, -175)) === null);
+  ok('nor a hair right of it', stopFor(...at(24, 175)) === null);
+  ok('a corner of its box is not the dial', stopFor(6, 94) === null);
+  ok('nor the other corner', stopFor(94, 94) === null);
+  ok('nor anything beyond the numbers', stopFor(...at(58, 0)) === null);
 }
 
 

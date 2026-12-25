@@ -15,6 +15,44 @@ const point = (r: number, deg: number): [number, number] => {
   return [50 + r * Math.sin(a), 50 - r * Math.cos(a)];
 };
 
+/**
+ * How near the middle a press says nothing about which way it points. The hub
+ * is 3 across; a little more than that, so a press on it is not read as an
+ * angle at all.
+ */
+const HUB = 8;
+
+/**
+ * And how far out the dial still answers: past the numbers at 44, not as far
+ * as the corners of its box, which are 62 away and are not the dial.
+ */
+const REACH = 50;
+
+/**
+ * The 120° below the dial is the gap between the first stop and the last, and
+ * nothing is drawn there. A press used to be clamped into the sweep, so one a
+ * few pixels left of straight down set White belt and one a few pixels right
+ * set Black belt. Half a stop of grace at each end, which is the nearest-stop
+ * rule the rest of the sweep follows, and past that the press is not the
+ * dial's.
+ */
+const EDGE = STEP / 2;
+
+/**
+ * The stop a press means, in the dial's own 100 by 100 box, or null where the
+ * press is not on the dial at all. Kept apart from the drawing so it can be
+ * checked without a browser.
+ */
+export function stopFor(x: number, y: number): Level | null {
+  const away = Math.hypot(x - 50, y - 50);
+  if (away < HUB || away > REACH) return null;
+  // Clockwise from 12 o'clock, which is how the stops are laid out.
+  const deg = (Math.atan2(x - 50, 50 - y) * 180) / Math.PI;
+  if (deg < START - EDGE || deg > START + SWEEP + EDGE) return null;
+  const clamped = Math.max(START, Math.min(START + SWEEP, deg));
+  return (Math.round((clamped - START) / STEP) + 1) as Level;
+}
+
 export interface LevelDial {
   root: SVGSVGElement;
   set(level: Level): void;
@@ -96,25 +134,29 @@ export function buildLevelDial(initial: Level, onChange: (level: Level) => void)
     svg.setAttribute('aria-valuenow', String(level));
   };
 
-  const pick = (e: PointerEvent): void => {
+  /** True if the press was the dial's; false leaves it to the page. */
+  const pick = (e: PointerEvent): boolean => {
     const rect = svg.getBoundingClientRect();
-    const vx = ((e.clientX - rect.left) / rect.width) * 100;
-    const vy = ((e.clientY - rect.top) / rect.height) * 100;
-    // Clockwise angle from 12 o'clock, clamped onto the sweep.
-    const deg = (Math.atan2(vx - 50, 50 - vy) * 180) / Math.PI;
-    const clamped = Math.max(START, Math.min(START + SWEEP, deg));
-    const level = (Math.round((clamped - START) / STEP) + 1) as Level;
+    const level = stopFor(
+      ((e.clientX - rect.left) / rect.width) * 100,
+      ((e.clientY - rect.top) / rect.height) * 100,
+    );
+    if (level === null) return false;
     if (level !== current) {
       apply(level);
       onChange(level);
     }
+    return true;
   };
 
   svg.addEventListener('pointerdown', (e) => {
-    svg.setPointerCapture(e.pointerId);
-    pick(e);
+    // Only once the press is the dial's: a press in a corner of its box is the
+    // page's, and taking the pointer there would swallow a scroll.
+    if (pick(e)) svg.setPointerCapture(e.pointerId);
   });
   svg.addEventListener('pointermove', (e) => {
+    // A finger dragged through the gap at the bottom holds the stop it had,
+    // rather than jumping from the first to the last.
     if (e.buttons > 0) pick(e);
   });
   svg.addEventListener('keydown', (e) => {
