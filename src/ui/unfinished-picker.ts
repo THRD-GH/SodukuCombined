@@ -1,6 +1,6 @@
 import { LEVEL_NAMES } from '../core/generator.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
-import { allSaves, discardGame, reviseHistory } from '../game/storage.ts';
+import { allSaves, discardGame, discardWords, reviseHistory } from '../game/storage.ts';
 import type { AppContext } from './app-context.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { binIcon } from './icons.ts';
@@ -57,7 +57,7 @@ export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): vo
         );
         reset.addEventListener('click', () => {
           confirmDialog(
-            `Throw away the game on ${formatPuzzleId(id)}? Its progress goes. Your best time stays.`,
+            discardWords(ctx.history, id),
             () => {
               ctx.history = reviseHistory((history) => discardGame(history, id));
               onChanged();

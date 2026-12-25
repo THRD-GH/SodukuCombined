@@ -1,5 +1,6 @@
 import { daysWith } from '../kit/days.ts';
 import { read, write } from '../kit/stored.ts';
+import { CELLS } from '../core/grid.ts';
 import type { Level, Puzzle, PuzzleId, Variants } from '../core/types.ts';
 import { NO_VARIANTS, formatPuzzleId, parsePuzzleId } from '../core/types.ts';
 
@@ -648,19 +649,39 @@ export function markFinished(
 }
 
 /**
- * Throw away the game in progress, and nothing else. What the puzzle has
- * already earned stays: a puzzle solved before is still solved, with its best
- * time and the help it was solved with. It is not dealt again as a new one
- * either, until the player puts it back in Stats.
+ * Throw away the game in progress, and nothing else that the puzzle has earned.
+ * A puzzle solved before is still solved, with its best time and the help it
+ * was solved with, and is not dealt again as a new one until the player puts it
+ * back in Stats. A puzzle that was never solved has nothing to keep, so its
+ * record goes and it is unplayed again.
  *
- * It used to delete the record, which threw away a best time with it and put
- * the puzzle back in the pool unasked.
+ * It used to delete the record either way, which threw away a best time with
+ * it and put a solved puzzle back in the pool unasked.
  */
 export function discardGame(history: History, id: PuzzleId): History {
   clearSaveFor(id);
   const key = formatPuzzleId(id);
-  if (history[key] === undefined) history[key] = { finished: false, released: false, startedAt: Date.now() };
+  if (history[key]?.finished !== true) delete history[key];
   return history;
+}
+
+/** What throwing that game away would leave behind, for the question that asks. */
+export function discardKeeps(history: History, id: PuzzleId): 'best time' | 'solved' | 'nothing' {
+  const rec = history[formatPuzzleId(id)];
+  if (rec?.finished !== true) return 'nothing';
+  return rec.bestMs === undefined ? 'solved' : 'best time';
+}
+
+/** The question for it, which has to say which of the two it is. */
+export function discardWords(history: History, id: PuzzleId): string {
+  const keeps = discardKeeps(history, id);
+  const after =
+    keeps === 'best time'
+      ? 'Its progress goes. Your best time stays.'
+      : keeps === 'solved'
+        ? 'Its progress goes. It stays among the puzzles you have solved.'
+        : 'Its progress goes, and it is back in the pool as unplayed.';
+  return `Throw away the game on ${formatPuzzleId(id)}? ${after}`;
 }
 
 export function releasePuzzle(history: History, id: PuzzleId): History {
@@ -723,15 +744,30 @@ function asBackup(raw: unknown): Partial<Backup> & { dropped?: number } {
    * player nothing but "Cannot read properties of undefined".
    */
   const offered = Array.isArray(data.saves) ? data.saves : [];
-  const saves = offered.filter(
-    (game) =>
-      game?.id !== undefined &&
-      Array.isArray(game.values) &&
-      game.values.length === 81 &&
-      puzzleKey(game.id) !== null,
-  );
+  const saves = offered.filter(isWhole);
   // Whichever road a backup came by, only readable records go in.
   return { ...data, history: onlyRecords(data.history), saves, dropped: offered.length - saves.length };
+}
+
+/**
+ * Whether a saved game has everything it takes to open one. A board of 81
+ * numbers each: what the player has written, their pencil marks, and the
+ * puzzle's own givens and solution. A game stored without its puzzle came
+ * back from Import looking whole and then could not be opened at all.
+ */
+function isWhole(game: SavedGame | null): game is SavedGame {
+  const board = (cells: unknown): boolean =>
+    Array.isArray(cells) && cells.length === CELLS && cells.every((cell) => Number.isInteger(cell));
+  return (
+    game !== null &&
+    typeof game === 'object' &&
+    game.id !== undefined &&
+    puzzleKey(game.id) !== null &&
+    board(game.values) &&
+    board(game.pencils) &&
+    board(game.puzzle?.givens) &&
+    board(game.puzzle.solution)
+  );
 }
 
 /** The storage key for an id, or null if it is not an id this game can write. */

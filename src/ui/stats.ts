@@ -3,6 +3,7 @@ import type { Level, PuzzleId } from '../core/types.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
 import {
   discardGame,
+  discardWords,
   loadSaveFor,
   levelStats,
   releasePuzzle,
@@ -100,7 +101,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     const games = unfinishedGames();
     unfinishedSummary.textContent =
       games.length === 0
-        ? 'No unfinished games. Nothing is lying around half done.'
+        ? 'No unfinished games.'
         : `${games.length} unfinished ${games.length === 1 ? 'game' : 'games'}. Tap one to pick it up.`;
 
     clear(unfinishedRows);
@@ -146,7 +147,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
       );
       drop.addEventListener('click', () =>
         confirmDialog(
-          `Throw away the game on ${formatPuzzleId(id)}? Its progress goes. Your best time stays.`,
+          discardWords(ctx.history, id),
           () => {
             forget(id);
             draw();
@@ -288,7 +289,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
       return;
     }
     confirmDialog(
-      `Reset all ${games.length} unfinished games? Progress is discarded and they go back into their pools.`,
+      `Throw away all ${games.length} unfinished games? Their progress goes. Best times stay, and the puzzles you had not solved go back into their pools.`,
       () => {
         for (const { id } of games) forget(id);
         draw();

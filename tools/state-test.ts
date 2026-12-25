@@ -10,6 +10,7 @@ import { Game } from '../src/game/state.ts';
 import {
   clearSaveFor,
   discardGame,
+  discardWords,
   importBackup,
   loadHistory,
   loadSaveFor,
@@ -335,6 +336,17 @@ ok('and so does a puzzle solved elsewhere', storedMark() !== played);
     'and does not put the puzzle back in the pool',
     kept['S1-7'].released !== true && !unplayedNumbers(kept, solved.variants, 1, 9).includes(7),
   );
+  ok('and the question says so', /Your best time stays/.test(discardWords(kept, solved)));
+
+  /* A puzzle never solved has nothing to keep, so it is unplayed again. */
+  const never = { variants: { ...NO_VARIANTS }, level: 1 as const, number: 9 };
+  let gone: History = markStarted({}, never);
+  saveHistory(gone);
+  saveGame(parked({ id: never }), 6000);
+  ok('the question for a puzzle never solved says the pool', /back in the pool as unplayed/.test(discardWords(gone, never)));
+  gone = reviseHistory((h) => discardGame(h, never));
+  ok('and throwing that game away leaves no record', gone['S1-9'] === undefined);
+  ok('so it is dealt again', unplayedNumbers(gone, never.variants, 1, 9).includes(9));
 
   const fresh = { variants: { ...NO_VARIANTS }, level: 1 as const, number: 8 };
   saveGame(parked({ id: fresh }), 7000);
@@ -388,6 +400,33 @@ ok('and so does a puzzle solved elsewhere', storedMark() !== played);
   replaceDays([]);
   rememberDay(now - day);
   ok('and an evening habit is not broken all morning', streak(now) === 1);
+}
+
+// ------------------------------------------------------- what a backup brings
+/*
+ * One game that cannot be opened must not keep the others out, and must not
+ * come in either: a save without its puzzle looked whole, came back from
+ * Import, and then opened nothing at all.
+ */
+{
+  const ok81 = (n: number): SavedGame => parked({ id: { ...id, number: n } });
+  const brought = importBackup({
+    app: 'sudoku-variants',
+    version: 1,
+    history: { 'S1-21': { finished: true, released: false, bestMs: 1000 } },
+    saves: [
+      ok81(21),
+      { ...ok81(22), puzzle: null },
+      { ...ok81(23), pencils: [1, 2, 3] },
+      { ...ok81(24), puzzle: { ...puzzle, solution: [] } },
+      ok81(25),
+    ],
+  });
+  ok('the two whole games come in', brought.saves === 2);
+  ok('and the three that cannot be opened are counted', brought.dropped === 3);
+  ok('the puzzle of one of them is nowhere', loadSaveFor({ ...id, number: 22 }) === null);
+  ok('and the one with no solution either', loadSaveFor({ ...id, number: 24 }) === null);
+  ok('while a whole one is there', loadSaveFor({ ...id, number: 25 }) !== null);
 }
 
 console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);

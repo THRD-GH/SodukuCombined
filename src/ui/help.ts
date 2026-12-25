@@ -83,7 +83,7 @@ const SECTIONS: [string, string[]][] = [
       'The totals and unfinished list cover everything; the per-level rows show the pool for the variant mix currently chosen on the menu.',
       'Each row shows your best time, the date you set it, and the hints and checks it took.',
       'Pink rows are used up; green rows have been put back into the pool. A row with a game stored opens that game instead, by a tap or by a hold.',
-      '“Unfinished games” lists every puzzle you started and never solved, with the one you touched most recently at the top. Hold one to pick it up, exactly where you left it. Throwing a game away takes that game and nothing else: a puzzle you had solved before keeps its best time.',
+      '“Unfinished games” lists every puzzle you started and never solved, with the one you touched most recently at the top. Hold one to pick it up, exactly where you left it. Throwing a game away takes that game and nothing else: a puzzle you had solved before keeps its best time and its place out of the pool, and one you had never solved is unplayed again and back in its pool.',
     ],
   ],
 ];
