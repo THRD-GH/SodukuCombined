@@ -8,13 +8,18 @@
 import { generatePuzzle } from '../src/core/generator.ts';
 import { Game } from '../src/game/state.ts';
 import {
+  clearSaveFor,
+  discardGame,
   importBackup,
   loadHistory,
   loadSaveFor,
   loadSettings,
   markFinished,
   markStarted,
+  loadDays,
+  rememberDay,
   releasePuzzle,
+  replaceDays,
   reviseHistory,
   saveClock,
   saveGame,
@@ -22,6 +27,9 @@ import {
   saveKeyFor,
   saveSettings,
   storedMark,
+  streak,
+  totalStats,
+  unplayedNumbers,
 } from '../src/game/storage.ts';
 import { NO_VARIANTS } from '../src/core/types.ts';
 import type { History, SavedGame } from '../src/game/storage.ts';
@@ -306,6 +314,81 @@ const played = storedMark();
 reviseHistory((history) => markFinished(history, second, 1_000, 0, 0, 5_000));
 ok('and so does a puzzle solved elsewhere', storedMark() !== played);
 
+
+// --------------------------------------------- throwing a game away, and the pool
+/*
+ * Four rules about what is stored that the four games have settled on
+ * together. None of them can be seen in a screenshot, and every one of them
+ * was broken here.
+ */
+{
+  const solved = { variants: { ...NO_VARIANTS }, level: 1 as const, number: 7 };
+  let kept: History = markFinished({}, solved, 42_000, 2, 1, 5000);
+  saveHistory(kept);
+  saveGame(parked({ id: solved }), 6000);
+  kept = reviseHistory((h) => discardGame(h, solved));
+
+  ok('throwing a game away keeps the best time', kept['S1-7'].bestMs === 42_000);
+  ok('and leaves the puzzle solved', kept['S1-7'].finished);
+  ok('and takes the stored game', loadSaveFor(solved) === null);
+  ok(
+    'and does not put the puzzle back in the pool',
+    kept['S1-7'].released !== true && !unplayedNumbers(kept, solved.variants, 1, 9).includes(7),
+  );
+
+  const fresh = { variants: { ...NO_VARIANTS }, level: 1 as const, number: 8 };
+  saveGame(parked({ id: fresh }), 7000);
+  ok(
+    'a puzzle with a game stored is not dealt as a new one',
+    !unplayedNumbers(loadHistory(), fresh.variants, 1, 9).includes(8),
+  );
+  const back = reviseHistory((h) => releasePuzzle(markStarted(h, fresh), fresh));
+  ok(
+    'not even once it has been put back in the pool',
+    back['S1-8'].released && !unplayedNumbers(back, fresh.variants, 1, 9).includes(8),
+  );
+  clearSaveFor(fresh);
+  ok(
+    'and it is dealt again once that game has gone',
+    unplayedNumbers(loadHistory(), fresh.variants, 1, 9).includes(8),
+  );
+}
+
+// --------------------------------------------------- the totals of hints and checks
+{
+  const twice = { variants: { ...NO_VARIANTS }, level: 2 as const, number: 3 };
+  let h: History = markFinished({}, twice, 90_000, 4, 2, 1000);
+  h = markFinished(h, twice, 60_000, 0, 0, 2000);
+  ok('a faster round with no help keeps the earlier help in the totals', totalStats(h, 2000).hints === 4);
+  h = markFinished(h, twice, 120_000, 3, 1, 3000);
+  ok('and a slower round with help adds to them', totalStats(h, 3000).hints === 7 && totalStats(h, 3000).checks === 3);
+  ok('while the row still shows the best round', h['S2-3'].hints === 0 && h['S2-3'].bestMs === 60_000);
+}
+
+// ------------------------------------------------------------------ the streak
+/*
+ * The streak used to be counted from the history, which keeps one date for
+ * each puzzle: the day of its best time. Three days running on the same puzzle,
+ * never faster, counted as none at all.
+ */
+{
+  const day = 86_400_000;
+  const now = Date.parse('2026-12-25T20:00:00Z');
+  replaceDays([]);
+  saveHistory({});
+  rememberDay(now - 2 * day);
+  rememberDay(now - day);
+  rememberDay(now);
+  ok('three days running are a streak of three', streak(now) === 3);
+  ok('and the same day twice is still one day', loadDays().length === 3);
+  replaceDays([]);
+  rememberDay(now - 3 * day);
+  rememberDay(now - day);
+  ok('a day missed breaks it', streak(now) === 1);
+  replaceDays([]);
+  rememberDay(now - day);
+  ok('and an evening habit is not broken all morning', streak(now) === 1);
+}
 
 console.log(failures === 0 ? '\nAll good.' : `\n${failures} failed.`);
 process.exit(failures === 0 ? 0 : 1);
