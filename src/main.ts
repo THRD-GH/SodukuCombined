@@ -3,7 +3,7 @@ import './style.css';
 import './styles/responsive.css';
 import type { Level, PuzzleId, Variants } from './core/types.ts';
 import { formatPuzzleId, parseVariantCode, variantCode, variantLabel } from './core/types.ts';
-import { getPuzzle, prefetch } from './game/generate.ts';
+import { callOff, getPuzzle, prepare } from './game/generate.ts';
 import { registerServiceWorker } from './kit/updates.ts';
 import { keepScreenAwake } from './kit/wakelock.ts';
 import { applyBackground } from './game/backgrounds.ts';
@@ -25,7 +25,9 @@ import {
   unplayedNumbers,
 } from './game/storage.ts';
 import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
-import { clear, el, setThemeColour } from './kit/dom.ts';
+import { clear, el, many } from './kit/dom.ts';
+import { showTheme, start } from './kit/page.ts';
+import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { buildMenu } from './ui/menu.ts';
 import { paintThemeToggles } from './ui/theme-toggle.ts';
 import { openHelp } from './ui/help.ts';
@@ -254,8 +256,7 @@ class App implements AppContext {
   }
 
   applyTheme(): void {
-    document.documentElement.dataset.theme = this.settings.theme;
-    setThemeColour(THEME_COLOUR[this.settings.theme]);
+    showTheme(this.settings.theme, THEME_COLOUR[this.settings.theme]);
   }
 
   /** Only worth holding while a puzzle is open and running. */
@@ -462,7 +463,7 @@ class App implements AppContext {
       level: id.level,
       number: pool[Math.floor(Math.random() * pool.length)],
     };
-    prefetch(this.nextUp);
+    void prepare(this.nextUp);
   }
 
   playRandom(variants: Variants, level: Level): void {
@@ -491,7 +492,6 @@ class App implements AppContext {
      * gone to instead. Cancel, the backdrop, Escape and Back all call it off,
      * and a puzzle nobody is waiting for is dropped when it arrives.
      */
-    let cancelled = false;
     const close = openOverlay(
       (dismiss) => {
         const cancel = el('button', { class: 'btn wide' }, 'Cancel');
@@ -505,18 +505,18 @@ class App implements AppContext {
           el('div', { class: 'panel-footer' }, cancel),
         );
       },
-      { onClosed: () => { cancelled = true; } },
+      { onClosed: () => callOff() },
     );
 
     void getPuzzle(id)
       .then((puzzle) => {
-        if (cancelled) return;
+        // Null where the player gave up waiting: the panel has gone already.
+        if (puzzle === null) return;
         close();
         this.startGame(new Game(id, puzzle));
         this.prepareNext(id);
       })
       .catch((err: unknown) => {
-        if (cancelled) return;
         close();
         toast(err instanceof Error ? err.message : 'Could not load that puzzle');
       });
@@ -583,17 +583,14 @@ const MOVED: Relocation = {
 /** Held until the app is built, since a toast needs a page to sit on. */
 let delivered = '';
 
-const plural = (count: number, word: string): string =>
-  `${count} ${word}${count === 1 ? '' : 's'}`;
-
 function describe(brought: { history: number; saves: number; settings: boolean }): string {
   const { history, saves, settings } = brought;
   const came = 'over from the old address';
   if (saves > 0 && history > 0) {
-    return `Brought ${plural(saves, 'unfinished game')} and ${plural(history, 'puzzle')} of history ${came}.`;
+    return `Brought ${many(saves, 'unfinished game')} and ${many(history, 'puzzle')} of history ${came}.`;
   }
-  if (saves > 0) return `Brought ${plural(saves, 'unfinished game')} ${came}.`;
-  if (history > 0) return `Brought ${plural(history, 'puzzle')} of history ${came}.`;
+  if (saves > 0) return `Brought ${many(saves, 'unfinished game')} ${came}.`;
+  if (history > 0) return `Brought ${many(history, 'puzzle')} of history ${came}.`;
   if (settings) return `Your settings came ${came}.`;
   return '';
 }
@@ -601,6 +598,12 @@ function describe(brought: { history: number; saves: number; settings: boolean }
 async function boot(): Promise<void> {
   const host = document.querySelector<HTMLElement>('#app');
   if (host === null) return;
+
+  // A browser that will not store anything lets the game play on, and says so
+  // rather than losing the player's puzzle without a word. Asked once at the
+  // start: the browser decides by itself, and may say yes next month.
+  whenNotStored((words) => toast(words, 8000));
+  askToKeep();
 
   // Before the app is built, because the app reads storage as it is built and
   // the menu would otherwise be drawn from what was here without them.
@@ -618,7 +621,7 @@ async function boot(): Promise<void> {
    */
   if ((await leaveIfOldAddress(MOVED)) === 'leaving') return;
 
-  new App(host);
+  start(() => new App(host));
   if (delivered !== '') toast(delivered);
 }
 

@@ -1,0 +1,13 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    uses: THRD-GH/dandoku-kit/.github/workflows/game.yml@main

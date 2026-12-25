@@ -1,5 +1,6 @@
 /**
- * Engine smoke test: node tools/smoke.ts
+ * Engine smoke test: node tools/smoke.ts, or `--quick` for the part of it that
+ * is fast enough to run on every push.
  *
  * Generates a spread of puzzles across variant combinations and levels,
  * checks the invariants that must always hold (valid layouts, unique
@@ -25,10 +26,20 @@ const combos: Variants[] = [
 
 const levels: Level[] = [1, 3, 6];
 
+/*
+ * The whole spread takes a minute and a half, nearly all of it on the Black
+ * belt with every variant on. `npm test` takes the quick half of it, and the
+ * whole thing is there to be run by hand when the generator is touched.
+ */
+const quick = process.argv.includes('--quick');
+const spread = quick
+  ? combos.filter((v) => !(v.colour && v.jigsaw)).map((variants) => ({ variants, levels: [1, 3] as Level[] }))
+  : combos.map((variants) => ({ variants, levels }));
+
 let failures = 0;
 
-for (const variants of combos) {
-  for (const level of levels) {
+for (const { variants, levels: wanted } of spread) {
+  for (const level of wanted) {
     const t0 = performance.now();
     let line = `${variantCode(variants).padEnd(4)} L${level} `;
     try {

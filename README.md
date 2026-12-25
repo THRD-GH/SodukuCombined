@@ -80,6 +80,16 @@ Keyboard: arrows move, 1 to 9 enter, Shift+digit forces, Z or Ctrl+Z undo,
 Y or Shift+Z redo, H hint, C check, M fills marks, Escape pauses. Ctrl, Cmd and
 Alt otherwise belong to the browser.
 
+## The tests
+
+```bash
+npm test
+```
+
+The state, hint and pointer checks below, and the quick half of the smoke
+test. About a minute. `.github/workflows/test.yml` runs it on GitHub, along
+with the shared script that plays each game at three sizes.
+
 ## Engine smoke test
 
 ```bash
@@ -88,7 +98,8 @@ node tools/smoke.ts
 
 Generates a spread of puzzles across variant combinations and levels and
 checks the invariants: valid layouts, unique solution, solution satisfies
-every unit, deterministic rebuild.
+every unit, deterministic rebuild. `--quick` leaves out the Black belt and the
+heaviest mixes, which is where the minute and a half goes.
 
 ## Game state checks
 

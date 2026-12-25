@@ -1,6 +1,6 @@
 import { LEVEL_NAMES } from '../core/generator.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
-import { allSaves, clearSaveFor, forgetPuzzle, reviseHistory } from '../game/storage.ts';
+import { allSaves, discardGame, reviseHistory } from '../game/storage.ts';
 import type { AppContext } from './app-context.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { binIcon } from './icons.ts';
@@ -52,21 +52,20 @@ export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): vo
 
         const reset = el(
           'button',
-          { class: 'rowx', 'aria-label': `Reset ${formatPuzzleId(id)} to unplayed`, title: 'Reset to unplayed' },
+          { class: 'rowx', 'aria-label': `Throw away the game on ${formatPuzzleId(id)}`, title: 'Throw this game away' },
           binIcon(),
         );
         reset.addEventListener('click', () => {
           confirmDialog(
-            `Reset ${formatPuzzleId(id)}? Its progress will be discarded and the puzzle will return to the unplayed pool.`,
+            `Throw away the game on ${formatPuzzleId(id)}? Its progress goes. Your best time stays.`,
             () => {
-              clearSaveFor(id);
-              ctx.history = reviseHistory((history) => forgetPuzzle(history, id));
+              ctx.history = reviseHistory((history) => discardGame(history, id));
               onChanged();
               draw();
-              toast(`${formatPuzzleId(id)} reset to unplayed`);
+              toast(`The game on ${formatPuzzleId(id)} was thrown away`);
               if (allSaves().length === 0) close();
             },
-            'Reset',
+            'Throw away',
           );
         });
         rows.append(el('div', { class: 'unfinished-row' }, resume, reset));

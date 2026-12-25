@@ -3,7 +3,7 @@
  * "in row 4", "in the main diagonal", "in colour group 3" — because a reason
  * the player cannot go and look at is no reason at all.
  */
-import type { Hint, HintStep } from '../core/hint.ts';
+import type { Hint, HintStep } from '../kit/hint.ts';
 import type { HintOffer } from '../game/state.ts';
 // The names of the techniques are the ones the technique guide uses, so a
 // hint and the page that teaches it cannot drift apart.

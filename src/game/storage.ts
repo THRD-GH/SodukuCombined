@@ -1,3 +1,5 @@
+import { daysWith } from '../kit/days.ts';
+import { read, write } from '../kit/stored.ts';
 import type { Level, Puzzle, PuzzleId, Variants } from '../core/types.ts';
 import { NO_VARIANTS, formatPuzzleId, parsePuzzleId } from '../core/types.ts';
 
@@ -12,6 +14,16 @@ const KEY = {
   /** The newest `savedAt` ever taken in from a link. See `mergeBackup`. */
   carried: 'sv:v1:carried',
 } as const;
+
+/**
+ * The days a puzzle was finished on, which is what the streak counts. They are
+ * a list of their own because the history keeps one date for each puzzle, that
+ * of its best time: a better time moves that date and leaves a hole, and a
+ * slower one is not a day at all.
+ */
+export const { loadDays, rememberDay, streak, replaceDays, addDays } = daysWith('sv:v1:days', () =>
+  Object.values(loadHistory()).flatMap(({ finished, bestAt }) => (finished && bestAt ? [bestAt] : [])),
+);
 
 /** How many puzzles each variant/level pool offers. Generation is unlimited;
  *  this just bounds the picker list so "unplayed puzzles" stays meaningful. */
@@ -116,8 +128,12 @@ export interface PuzzleRecord {
   startedAt?: number;
   bestMs?: number;
   bestAt?: number;
+  /** The help in the round that set the best time, which the rows in Stats show. */
   hints?: number;
   checks?: number;
+  /** The help over every round that was solved, which the totals in Stats add up. */
+  allHints?: number;
+  allChecks?: number;
 }
 
 export type History = Record<string, PuzzleRecord>;
@@ -135,30 +151,6 @@ export interface SavedGame {
   future?: number[][];
   /** When it was last written, so the newest can be resumed and the oldest dropped. */
   savedAt?: number;
-}
-
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
-  } catch {
-    return fallback;
-  }
-}
-
-/**
- * Says whether it wrote. Private browsing or a full quota — the game still
- * plays, it just forgets; but a caller that noted the new stamp all the same
- * would later take its own older game for one from another copy and put it
- * over a newer board.
- */
-function write(key: string, value: unknown): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**
@@ -412,15 +404,25 @@ export function isLocked(history: History, id: PuzzleId): boolean {
   return rec !== undefined && !rec.released;
 }
 
+/**
+ * The numbers in a pool that can be dealt as a new puzzle.
+ *
+ * A puzzle with a game stored is never one of them, whatever its record says.
+ * A puzzle put back in the pool and then left half done was dealt again as
+ * new, and opened on the board the player had left, clock and all.
+ */
 export function unplayedNumbers(
   history: History,
   variants: Variants,
   level: Level,
   poolSize: number,
 ): number[] {
+  const parked = new Set(saveKeys().map((key) => key.slice(savePrefix.length)));
   const out: number[] = [];
   for (let n = 1; n <= poolSize; n++) {
-    if (!isLocked(history, { variants, level, number: n })) out.push(n);
+    const id = { variants, level, number: n };
+    if (isLocked(history, id) || parked.has(formatPuzzleId(id))) continue;
+    out.push(n);
   }
   return out;
 }
@@ -465,12 +467,6 @@ export interface TotalStats {
   byLevel: number[];
 }
 
-/** The day a timestamp falls on, in the reader's own time zone. */
-const dayNumber = (ms: number): number => {
-  const d = new Date(ms);
-  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
-};
-
 /**
  * Everything played, across every level and variant pool. The per-pool
  * figures are already on the screen; this answers "how am I doing overall".
@@ -488,31 +484,27 @@ export function totalStats(history: History, now = Date.now()): TotalStats {
   };
 
   let total = 0;
-  const days = new Set<number>();
 
   for (const [key, rec] of Object.entries(history)) {
     out.played++;
-    out.hints += rec.hints ?? 0;
-    out.checks += rec.checks ?? 0;
+    /*
+     * Every round that was solved, not only the best one. The figures used to
+     * come from `hints` and `checks`, which belong to the round that set the
+     * best time, so a puzzle solved again with help added nothing and a
+     * puzzle solved faster without it took the earlier counts away again.
+     */
+    out.hints += rec.allHints ?? rec.hints ?? 0;
+    out.checks += rec.allChecks ?? rec.checks ?? 0;
     if (!rec.finished || rec.bestMs === undefined) continue;
     out.finished++;
     total += rec.bestMs;
     const level = parsePuzzleId(key)?.level;
     if (level !== undefined) out.byLevel[level]++;
     if (out.best === null || rec.bestMs < out.best.ms) out.best = { id: key, ms: rec.bestMs };
-    if (rec.bestAt !== undefined) days.add(dayNumber(rec.bestAt));
   }
 
   out.averageMs = out.finished > 0 ? Math.round(total / out.finished) : null;
-
-  // Counted back from today, or from yesterday when today has not been played
-  // yet — an evening habit should not read as broken all morning.
-  const today = dayNumber(now);
-  let day = days.has(today) ? today : today - 1;
-  while (days.has(day)) {
-    out.streak++;
-    day--;
-  }
+  out.streak = streak(now);
   return out;
 }
 
@@ -531,6 +523,8 @@ export interface Backup {
   settings: Settings;
   history: History;
   saves: SavedGame[];
+  /** The days a puzzle was finished on, which the streak is counted from. */
+  days: number[];
 }
 
 /** Everything worth keeping, in one object. */
@@ -542,6 +536,7 @@ export function exportBackup(): Backup {
     settings: loadSettings(),
     history: loadHistory(),
     saves: allSaves(),
+    days: loadDays(),
   };
 }
 
@@ -549,16 +544,21 @@ export function exportBackup(): Backup {
  * Restore a backup, replacing what is here. Validated before anything is
  * written, so a wrong file cannot leave storage half-overwritten.
  */
-export function importBackup(raw: unknown): { history: number; saves: number } {
+export function importBackup(raw: unknown): { history: number; saves: number; dropped: number } {
   const data = asBackup(raw);
-  const saves = Array.isArray(data.saves) ? data.saves : [];
+  const saves = data.saves ?? [];
 
   for (const key of saveKeys()) localStorage.removeItem(key);
   write(KEY.history, data.history);
   if (data.settings) write(KEY.settings, settingsFrom(data.settings));
   for (const game of saves) write(saveKeyFor(game.id), game);
+  replaceDays(data.days);
 
-  return { history: Object.keys(data.history as History).length, saves: saves.length };
+  return {
+    history: Object.keys(data.history as History).length,
+    saves: saves.length,
+    dropped: data.dropped ?? 0,
+  };
 }
 
 /**
@@ -614,7 +614,10 @@ export function unfinishedGames(): UnfinishedGame[] {
   }));
 }
 
-/** Record a finish, keeping the best time and the stats that went with it. */
+/**
+ * Record a finish, keeping the best time and the help that went with it, and
+ * adding this round's help to the sums the totals in Stats are read from.
+ */
 export function markFinished(
   history: History,
   id: PuzzleId,
@@ -632,20 +635,31 @@ export function markFinished(
    * had never been played in.
    */
   const faster = ms > 0 && (rec.bestMs === undefined || ms < rec.bestMs);
+  const sums = {
+    allHints: (rec.allHints ?? rec.hints ?? 0) + hints,
+    allChecks: (rec.allChecks ?? rec.checks ?? 0) + checks,
+  };
   if (faster) {
-    history[key] = { ...rec, finished: true, released: false, bestMs: ms, bestAt: now, hints, checks };
+    history[key] = { ...rec, ...sums, finished: true, released: false, bestMs: ms, bestAt: now, hints, checks };
   } else {
-    history[key] = { ...rec, finished: true, released: false };
+    history[key] = { ...rec, ...sums, finished: true, released: false };
   }
   return history;
 }
 
 /**
- * Forget a puzzle entirely: it leaves the history and goes back to being
- * unplayed, so it can turn up again in its pool.
+ * Throw away the game in progress, and nothing else. What the puzzle has
+ * already earned stays: a puzzle solved before is still solved, with its best
+ * time and the help it was solved with. It is not dealt again as a new one
+ * either, until the player puts it back in Stats.
+ *
+ * It used to delete the record, which threw away a best time with it and put
+ * the puzzle back in the pool unasked.
  */
-export function forgetPuzzle(history: History, id: PuzzleId): History {
-  delete history[formatPuzzleId(id)];
+export function discardGame(history: History, id: PuzzleId): History {
+  clearSaveFor(id);
+  const key = formatPuzzleId(id);
+  if (history[key] === undefined) history[key] = { finished: false, released: false, startedAt: Date.now() };
   return history;
 }
 
@@ -695,23 +709,29 @@ export function cachePuzzle(id: PuzzleId, puzzle: Puzzle): void {
  * The checks `importBackup` has always made, in one place, so that a backup
  * arriving by either road has to be the same thing to be let in.
  */
-function asBackup(raw: unknown): Partial<Backup> {
+function asBackup(raw: unknown): Partial<Backup> & { dropped?: number } {
   const data = raw as Partial<Backup> | null;
-  if (!data || data.app !== 'sudoku-variants' || !isRecord(data.history)) {
-    throw new Error('That is not a backup from this game');
+  if (!data || !isRecord(data.history)) {
+    throw new Error('That backup is damaged.');
   }
-  const saves = Array.isArray(data.saves) ? data.saves : [];
-  for (const game of saves) {
-    if (!game?.id || !Array.isArray(game.values) || game.values.length !== 81) {
-      throw new Error('That backup is damaged');
-    }
-    // An id that cannot be written as a puzzle key cannot be stored or read
-    // back either, and asking it for its variants would throw first, telling
-    // the player nothing but "Cannot read properties of undefined".
-    if (puzzleKey(game.id) === null) throw new Error('That backup is damaged');
-  }
+  /*
+   * One saved game that cannot be read is left out and the rest comes in. The
+   * copy a player saves from a game that will not start may well have one, and
+   * refusing the whole file would lose them a history for the sake of a board.
+   * An id that cannot be written as a puzzle key cannot be stored or read back
+   * either, and asking it for its variants would throw first, telling the
+   * player nothing but "Cannot read properties of undefined".
+   */
+  const offered = Array.isArray(data.saves) ? data.saves : [];
+  const saves = offered.filter(
+    (game) =>
+      game?.id !== undefined &&
+      Array.isArray(game.values) &&
+      game.values.length === 81 &&
+      puzzleKey(game.id) !== null,
+  );
   // Whichever road a backup came by, only readable records go in.
-  return { ...data, history: onlyRecords(data.history) };
+  return { ...data, history: onlyRecords(data.history), saves, dropped: offered.length - saves.length };
 }
 
 /** The storage key for an id, or null if it is not an id this game can write. */
@@ -727,10 +747,19 @@ function puzzleKey(id: PuzzleId): string | null {
 
 /** Of two records for one puzzle, the one that is further on. */
 function further(mine: PuzzleRecord, theirs: PuzzleRecord): PuzzleRecord {
-  if (mine.finished !== theirs.finished) return mine.finished ? mine : theirs;
-  if (mine.bestMs === undefined) return theirs.bestMs === undefined ? mine : theirs;
-  if (theirs.bestMs === undefined) return mine;
-  return theirs.bestMs < mine.bestMs ? theirs : mine;
+  // The help is counted over every round, so of two counts the larger is the
+  // one that has seen more of them, whichever record wins on time.
+  const sums = {
+    allHints: Math.max(mine.allHints ?? mine.hints ?? 0, theirs.allHints ?? theirs.hints ?? 0),
+    allChecks: Math.max(mine.allChecks ?? mine.checks ?? 0, theirs.allChecks ?? theirs.checks ?? 0),
+  };
+  const best = (): PuzzleRecord => {
+    if (mine.finished !== theirs.finished) return mine.finished ? mine : theirs;
+    if (mine.bestMs === undefined) return theirs.bestMs === undefined ? mine : theirs;
+    if (theirs.bestMs === undefined) return mine;
+    return theirs.bestMs < mine.bestMs ? theirs : mine;
+  };
+  return { ...best(), ...sums };
 }
 
 /**
@@ -769,8 +798,9 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
     // it each time, because starting it again here clears the flag and the
     // next arrival set it once more.
     const winner = further(mine, theirs);
+    const better = winner.finished !== mine.finished || winner.bestMs !== mine.bestMs;
     history[id] = { ...winner, released: mine.released };
-    if (winner === theirs) improved += 1;
+    if (better) improved += 1;
   }
   if (improved > 0) write(KEY.history, history);
 
@@ -814,6 +844,10 @@ export function mergeBackup(raw: unknown): { history: number; saves: number; set
       .sort((a, b) => a.at - b.at);
     for (const stale of byAge.slice(0, keys.length - MAX_SAVES)) localStorage.removeItem(stale.key);
   }
+
+  // Days are never taken away by a link, only added to: a device that solved
+  // nothing today has nothing to say about today.
+  addDays(data.days);
 
   const fresh = localStorage.getItem(KEY.settings) === null;
   if (fresh && data.settings) write(KEY.settings, settingsFrom(data.settings));

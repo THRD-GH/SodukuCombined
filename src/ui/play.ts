@@ -9,6 +9,7 @@ import {
   puzzleLink,
   loadSaveFor,
   markFinished,
+  rememberDay,
   markStarted,
   reviseHistory,
   saveClock,
@@ -19,7 +20,7 @@ import { fireworks } from '../kit/fireworks.ts';
 import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
 import { clear, el, formatTime } from '../kit/dom.ts';
-import { keepClear } from './keep-clear.ts';
+import { keepClear } from '../kit/keep-clear.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import { cellName, describeTechnique } from './explain.ts';
 import { hintText } from './hint-text.ts';
@@ -668,6 +669,9 @@ export class PlayScreen {
     this.stop({ awake: this.ctx.settings.keepAwake });
     const ms = this.game.elapsedMs;
     const now = Date.now();
+    // Before the history, which a better time would move the date in: today is
+    // a day with a puzzle solved whether or not it was the fastest one.
+    rememberDay(now);
     this.ctx.history = reviseHistory((history) =>
       markFinished(history, this.game.id, ms, this.game.hints, this.game.checks, now),
     );

@@ -13,7 +13,7 @@ import { generatePuzzle } from '../src/core/generator.ts';
 import { Game } from '../src/game/state.ts';
 import { parseVariantCode } from '../src/core/types.ts';
 import { hintText } from '../src/ui/hint-text.ts';
-import type { HintStep } from '../src/core/hint.ts';
+import type { HintStep } from '../src/kit/hint.ts';
 import type { Level } from '../src/core/types.ts';
 
 let failures = 0;

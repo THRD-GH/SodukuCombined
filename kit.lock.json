@@ -1,16 +1,23 @@
 {
   "kit": "https://github.com/THRD-GH/dandoku-kit",
-  "version": "v3",
-  "commit": "c7960dc98a366b9e608cd2bde5b2c6bfc7731c21",
+  "version": "v4",
+  "commit": "d67d2002a4cf1e486fd5a77f22981c2118e32929",
   "files": {
-    "build/kit.ts": "a98bd5d5ac3851aa16d10cf6fd9d298ff88f9b8e51154c7ea780dca143cbd1bd",
+    "build/kit.ts": "255ec370b4232cb448bd26704e1a76678cb05276d99802730e6b912574fe7287",
+    "build/page.ts": "2a68f24fdb102dbccc72413bc451f98f6103bdaa3cf553e11c233839991626f7",
     "build/service-worker.ts": "aa031b37a9a37fc840a443c5cf03088d1bd95c592bebbc8e070f679a066acc6b",
     "build/stamp.ts": "6c1616c474874eed6c19b728a594a216667649477b58fcfc92608690b3efffca",
     "web/backgrounds.ts": "7bd148edd2085c220524262b1b7acc85f5ce092fc9ab4c6d57a139ffd015faef",
+    "web/days.ts": "1ec5a28f8c03ed07d7da22d44d5a7972c49e695a2f89d0ccb2265d453ed65075",
     "web/dom.ts": "b5127a2aa9d83002a1bf6b5929df4f7219e10b455a80f1c1488e2ae02ab2cc52",
     "web/fireworks.ts": "8faad24bb439445665cd5c6a5f2236ae9575684b1f61c0b1a13cd940126c9343",
+    "web/hint.ts": "2ac3b2edfc3524a565ebfa99573495c3a50e0f243be83eea08b162419ae416be",
+    "web/keep-clear.ts": "e5969e46f510bd71a9e34191f6544858746fbc977e0b02f3061fa35d8b7fa0ca",
+    "web/making.ts": "60963c9f3364ba3e68b7d68234e45070c4f43d4d212ffb8386b7c11f00a71f63",
+    "web/page.ts": "d614fc182ea5f3b0222afda5b0009a12547877c7d24cee54fcd397382e3d4c36",
+    "web/stored.ts": "b5bf858a867e7ec9d4e801b8b069ef63c0eec5e3661a6c63d978a0d02e257845",
     "web/updates.css": "0355e13ef33415b3c19b11492f0730febbc515b57bed21f110dbdb3357b0acad",
     "web/updates.ts": "2f91cfb2eccbf2195f967a4181cbb4fd23ead1fa4619c05283baa8ae26626c86",
-    "web/wakelock.ts": "0bac55fa38c9086a1e2febebcfac9ffbfcd606252402addd48e8b1da15852b46"
+    "web/wakelock.ts": "6fe4d40052e3925cc69ba181ac99e2cddec69ac61f539e91f854e7d6544b32a7"
   }
 }

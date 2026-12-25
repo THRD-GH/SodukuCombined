@@ -2,8 +2,8 @@ import { CELLS, bit, maskToDigit, popcount } from '../core/grid.ts';
 import { buildGeometry } from '../core/geometry.ts';
 import type { Geometry } from '../core/geometry.ts';
 import { nextStep } from '../core/techniques.ts';
-import { findHint } from '../core/hint.ts';
-import type { Hint } from '../core/hint.ts';
+import { findHint } from '../kit/hint.ts';
+import type { Hint } from '../kit/hint.ts';
 import type { Puzzle, PuzzleId } from '../core/types.ts';
 import type { Settings } from './storage.ts';
 

@@ -1,7 +1,8 @@
 import { exportBackup, importBackup, saveSettings } from '../game/storage.ts';
+import { openBackup, saveFile } from '../kit/stored.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from '../game/backgrounds.ts';
 import type { InputStyle, KeypadSide, Settings, Theme } from '../game/storage.ts';
-import { clear, el } from '../kit/dom.ts';
+import { clear, el, many } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from './overlay.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -372,11 +373,7 @@ export function openSettings(ctx: AppContext): void {
      */
     const save = el('button', { class: 'btn' }, 'Export data');
     save.addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = el('a', { href: url, download: `sudoku-variants-backup.json` });
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveFile('sudoku-variants-backup.json', exportBackup());
       toast('Backup downloaded');
     });
 
@@ -386,13 +383,12 @@ export function openSettings(ctx: AppContext): void {
       const chosen = file.files?.[0];
       file.value = '';
       if (!chosen) return;
-      void chosen
-        .text()
-        .then((text) => {
-          const counts = importBackup(JSON.parse(text) as unknown);
+      void openBackup(chosen, 'sudoku-variants', 'Sudoku Variants', importBackup)
+        .then((counts) => {
           close();
           ctx.reload();
-          toast(`Restored ${counts.history} puzzles and ${counts.saves} games`);
+          const left = counts.dropped === 0 ? '' : `, leaving out ${many(counts.dropped, 'game')} that could not be read`;
+          toast(`Restored ${many(counts.history, 'puzzle')} and ${many(counts.saves, 'game')}${left}`);
         })
         .catch((err: unknown) => {
           toast(err instanceof Error ? err.message : 'Could not read that file');

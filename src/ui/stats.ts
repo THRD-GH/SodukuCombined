@@ -2,8 +2,8 @@ import { LEVELS, LEVEL_NAMES } from '../core/generator.ts';
 import type { Level, PuzzleId } from '../core/types.ts';
 import { formatPuzzleId, variantLabel } from '../core/types.ts';
 import {
-  clearSaveFor,
-  forgetPuzzle,
+  discardGame,
+  loadSaveFor,
   levelStats,
   releasePuzzle,
   resetPool,
@@ -139,20 +139,20 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
         'button',
         {
           class: 'rowx',
-          'aria-label': `Reset ${formatPuzzleId(id)}`,
-          title: 'Reset this puzzle',
+          'aria-label': `Throw away the game on ${formatPuzzleId(id)}`,
+          title: 'Throw this game away',
         },
         binIcon(),
       );
       drop.addEventListener('click', () =>
         confirmDialog(
-          `Reset ${formatPuzzleId(id)}? Any progress is discarded and it goes back into the pool as unplayed.`,
+          `Throw away the game on ${formatPuzzleId(id)}? Its progress goes. Your best time stays.`,
           () => {
             forget(id);
             draw();
-            toast(`${formatPuzzleId(id)} reset`);
+            toast(`The game on ${formatPuzzleId(id)} was thrown away`);
           },
-          'Reset',
+          'Throw away',
         ),
       );
 
@@ -160,10 +160,9 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     }
   };
 
-  /** Drop a puzzle from the history, and its board state if it is the saved one. */
+  /** Throw away the game in progress. The puzzle keeps what it has earned. */
   const forget = (id: PuzzleId): void => {
-    clearSaveFor(id);
-    ctx.history = reviseHistory((history) => forgetPuzzle(history, id));
+    ctx.history = reviseHistory((history) => discardGame(history, id));
   };
 
   const draw = (): void => {
@@ -203,6 +202,10 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
       if (!rec) continue;
       any = true;
 
+      // A puzzle with a game stored is not a result to be put back: that game
+      // is what the player meant, and the row opens it.
+      const parked = loadSaveFor(id) !== null;
+
       const release = (): void => {
         ctx.history = reviseHistory((history) => releasePuzzle(history, id));
         draw();
@@ -213,9 +216,11 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
         'button',
         {
           class: `statrow ${rec.released ? 'released' : 'locked'}`,
-          'aria-label': rec.released
-            ? `${formatPuzzleId(id)}, already put back`
-            : `Put ${formatPuzzleId(id)} back in the pool`,
+          'aria-label': parked
+            ? `Open the game on ${formatPuzzleId(id)}`
+            : rec.released
+              ? `${formatPuzzleId(id)}, already put back`
+              : `Put ${formatPuzzleId(id)} back in the pool`,
         },
         el(
           'span',
@@ -236,8 +241,13 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
        * release a puzzle at all; the question is what replaces the deliberate
        * gesture. A hold still does it at once.
        */
+      const open = (): void => ctx.playPuzzle(id);
       bindTap(row, {
         onTap: () => {
+          if (parked) {
+            open();
+            return;
+          }
           if (rec.released) {
             toast('Already put back. Tap the level to play.');
             return;
@@ -245,7 +255,8 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
           confirmDialog(`Put ${formatPuzzleId(id)} back in the pool?`, release, 'Put it back');
         },
         onLong: () => {
-          if (!rec.released) release();
+          if (parked) open();
+          else if (!rec.released) release();
         },
       });
       rows.append(row);

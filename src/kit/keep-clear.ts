@@ -2,10 +2,9 @@
  * Finds the place for a panel that talks about something on the board, so that
  * it does not lie on the very cells it names.
  *
- * On its own on purpose: nothing is imported and nothing here knows which game
- * it is in, so another game can take the file as it is. `placeClear` is only
- * arithmetic. `keepClear` measures the page, applies the answer, and does so
- * again whenever the window or the board changes while the panel is open.
+ * `placeClear` is only arithmetic. `keepClear` measures the page, applies the
+ * answer, and does so again whenever the window or the board changes while the
+ * panel is open.
  */
 
 export interface Box {
