@@ -730,11 +730,12 @@ export class PlayScreen {
       return panel;
     }, {
       overlayClass: 'bottom-sheet undimmed',
-      // The box opens the moment the last digit lands, with the second of two
-      // taps already on its way to the board. Nothing in it answers that one:
-      // neither a tap beside it, which would close it unread, nor Main menu or
-      // Next puzzle, which would take the board away before it was looked at.
-      readFirst: 'all',
+      // The box opens the moment the last digit lands, so a tap beside it waits
+      // rather than closing it unread. Main menu and Next puzzle answer the
+      // first press, as they always have: the second of two taps on the last
+      // digit is swallowed by the kit, which counts the screen as changed when
+      // a panel opens.
+      readFirst: true,
       // Whichever way it went — a button, the backdrop, the back gesture — the
       // reading is over. A puzzle started from here takes the lock back.
       onClosed: () => {
