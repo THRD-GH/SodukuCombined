@@ -149,6 +149,15 @@ class App implements AppContext {
   private onMenu = false;
 
   /**
+   * Where Stats was opened from, so that leaving it goes back there.
+   *
+   * Opened from the menu it is null and Back means the menu, as it always
+   * did. Opened from a puzzle, Back used to drop the player on the menu with
+   * the puzzle they were in the middle of two taps away.
+   */
+  private statsFrom: PuzzleId | null = null;
+
+  /**
    * Back closes the panel on top; then, in a puzzle, it leads to the main page,
    * and from Stats opened in a puzzle to that puzzle first. Only the main page
    * itself lets Back out of the game. Called whenever another page has come up.
@@ -284,15 +293,6 @@ class App implements AppContext {
      */
     if (cameHere) screenChanged();
   }
-
-  /**
-   * Where Stats was opened from, so that leaving it goes back there.
-   *
-   * Opened from the menu it is null and Back means the menu, as it always
-   * did. Opened from a puzzle, Back used to drop the player on the menu with
-   * the puzzle they were in the middle of two taps away.
-   */
-  private statsFrom: PuzzleId | null = null;
 
   goStats(level: Level, from?: PuzzleId): void {
     // Stats reads the same list as the menu, and in the same breath.
