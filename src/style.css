@@ -271,6 +271,14 @@ body {
   color: var(--text);
   font-family: var(--font-ui);
   -webkit-text-size-adjust: 100%;
+  /*
+   * Nothing on the page is for copying. Android picks out the word under a
+   * finger that is still down when a panel comes up beneath it, and raises its
+   * own bar over the foot of the game. Fields get it back below.
+   */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   overscroll-behavior: none;
   /*
    * Nothing here is for copying, and on a phone a press held a moment too
@@ -282,6 +290,12 @@ body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 input,
@@ -1718,11 +1732,6 @@ body.has-bg .screen {
 .overlay.undimmed {
   background: transparent;
 }
-
-/* A panel just opened still ignores the tail of the gesture that opened it, but
-   that is now judged press by press in overlay.ts rather than by making the
-   whole panel inert for a moment — inert could not tell a stray press from a
-   deliberate one, and threw both away. */
 
 .level-info-panel { max-width: 390px; }
 .level-info-stars { display: flex; gap: 2px; color: var(--accent); }

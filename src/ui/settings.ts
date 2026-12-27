@@ -3,7 +3,7 @@ import { openBackup, saveFile } from '../kit/stored.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from '../game/backgrounds.ts';
 import type { InputStyle, KeypadSide, Settings, Theme } from '../game/storage.ts';
 import { clear, el, many } from '../kit/dom.ts';
-import { confirmDialog, openOverlay, toast } from './overlay.ts';
+import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import type { AppContext } from './app-context.ts';
 
 /** Only the on/off settings belong on this screen. */

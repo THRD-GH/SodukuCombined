@@ -1,5 +1,5 @@
 import { clear, el } from '../kit/dom.ts';
-import { openOverlay } from './overlay.ts';
+import { openOverlay } from '../kit/panels.ts';
 
 const TUTORIAL_KEY = 'sv:v1:tutorial-complete';
 

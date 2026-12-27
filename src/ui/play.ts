@@ -21,11 +21,11 @@ import { keepScreenAwake } from '../kit/wakelock.ts';
 import { Board } from './board.ts';
 import { clear, el, formatTime } from '../kit/dom.ts';
 import { keepClear } from '../kit/keep-clear.ts';
-import { confirmDialog, openOverlay, toast } from './overlay.ts';
+import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import { cellName, describeTechnique } from './explain.ts';
 import { hintText } from './hint-text.ts';
 import { clockIcon, pencilIcon, undoArrow } from './icons.ts';
-import { bindTap } from './pointer.ts';
+import { bindTap } from '../kit/taps.ts';
 import type { AppContext } from './app-context.ts';
 import { openActionMenu } from './action-menu.ts';
 
@@ -146,7 +146,7 @@ export class PlayScreen {
         forgiveDrift: true,
         tapOnDown: true,
       },
-      (e) => this.board.indexOf(e),
+      (node) => this.board.indexOf(node),
     );
   }
 
@@ -166,10 +166,10 @@ export class PlayScreen {
     const clearKey = el('button', { class: 'key clear', 'data-key': 'clear' }, 'CLEAR');
     this.keys.set(CLEAR_KEY, clearKey);
 
-    const keyIndex = (e: Event): number => {
-      const node = (e.target as HTMLElement | null)?.closest('[data-key]') as HTMLElement | null;
-      if (!node) return -1;
-      const raw = node.dataset.key;
+    const keyIndex = (node: Element): number => {
+      const key = node.closest<HTMLElement>('[data-key]');
+      if (key === null) return -1;
+      const raw = key.dataset.key;
       return raw === 'clear' ? CLEAR_KEY : Number(raw);
     };
 
@@ -730,11 +730,11 @@ export class PlayScreen {
       return panel;
     }, {
       overlayClass: 'bottom-sheet undimmed',
-      // The box opens the moment the last digit lands, so the second of two
-      // taps can be anywhere on the screen by the time it arrives. A tap beside
-      // it waits, rather than closing it unread; Main menu and Next puzzle
-      // answer the first press, as they always have.
-      readFirst: true,
+      // The box opens the moment the last digit lands, with the second of two
+      // taps already on its way to the board. Nothing in it answers that one:
+      // neither a tap beside it, which would close it unread, nor Main menu or
+      // Next puzzle, which would take the board away before it was looked at.
+      readFirst: 'all',
       // Whichever way it went — a button, the backdrop, the back gesture — the
       // reading is over. A puzzle started from here takes the lock back.
       onClosed: () => {

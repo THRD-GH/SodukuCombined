@@ -31,16 +31,10 @@ import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { buildMenu } from './ui/menu.ts';
 import { paintThemeToggles } from './ui/theme-toggle.ts';
 import { openHelp } from './ui/help.ts';
-import {
-  closeTopOverlay,
-  onOverlayClose,
-  onOverlayOpen,
-  openOverlay,
-  overlaysOpen,
-  toast,
-} from './ui/overlay.ts';
+import { openOverlay, overlaysOpen, toast } from './kit/panels.ts';
+import { backWith } from './kit/back.ts';
+import { screenChanged } from './kit/taps.ts';
 import { PlayScreen } from './ui/play.ts';
-import { expectSecondTap } from './ui/pointer.ts';
 import { openSettings } from './ui/settings.ts';
 import { buildStats } from './ui/stats.ts';
 import type { AppContext } from './ui/app-context.ts';
@@ -83,7 +77,6 @@ class App implements AppContext {
     this.applyKeypadSide();
     applyBackground(this.settings);
 
-    this.guardBackButton();
     document.addEventListener('keydown', (e) => this.play?.handleKey(e));
     /*
      * A page the phone has put behind another is stopped where it stands, and
@@ -152,91 +145,18 @@ class App implements AppContext {
     }
   }
 
-  /**
-   * Installed as a PWA there is no browser chrome, so the phone's back gesture
-   * is the only back there is — and by default it leaves the app entirely,
-   * mid-puzzle. One history entry is kept while anything other than the bare
-   * menu is on screen, and going back spends it: the top panel closes, or the
-   * menu comes back. Only from the bare menu does back leave.
-   *
-   * "While", not "since": the entry is let go the moment it stops being wanted,
-   * however that happened. A panel closed by its own Back button used to leave
-   * the entry standing, and the press that should have left the app was spent
-   * redrawing the menu over itself — no visible answer to the press, so it read
-   * as the app refusing to close until you pressed again.
-   */
-  private guarded = false;
-
-  /**
-   * A back() this app asked for itself, to spend the entry it was holding. The
-   * popstate it causes is not somebody pressing back, and must not be read as
-   * one.
-   */
-  private spending = false;
-
-  /** The bare menu wants no entry; every other screen does. */
+  /** On the main page, with no puzzle and no Stats under the panels. */
   private onMenu = false;
 
-  private guardBackButton(): void {
-    onOverlayOpen(() => this.armBack());
-    onOverlayClose(() => this.syncGuard());
-    window.addEventListener('popstate', () => {
-      // Our own doing, and already acted on before it was asked for.
-      if (this.spending) {
-        this.spending = false;
-        return;
-      }
-      if (closeTopOverlay()) {
-        // The panel took the press. Whether another entry is wanted for what is
-        // underneath depends on what that is, and the close hook has just asked.
-        this.guarded = false;
-        return;
-      }
-      if (!this.guarded) return;
-      // The press spent the entry; the menu wants none, so nothing to settle.
-      this.guarded = false;
-      this.leaveStats();
-    });
-  }
-
-  private armBack(): void {
-    if (this.guarded) return;
-    // Whatever became of the last back() we asked for, this is a fresh entry
-    // and the next popstate belongs to whoever presses back — a browser that
-    // quietly refused that back cannot leave the flag standing and swallow it.
-    this.spending = false;
-    history.pushState({ sv: 'back' }, '');
-    this.guarded = true;
-  }
-
-  private guardWanted(): boolean {
-    return !this.onMenu || overlaysOpen() > 0;
-  }
-
   /**
-   * Match the entry we hold to the screen, once the dust has settled.
-   *
-   * Deferred by a microtask because closing a panel is so often the first half
-   * of going somewhere: the picker closes and then opens a puzzle, the win
-   * panel closes and then deals the next one. Judged at the moment of the close
-   * every one of those would spend the entry and immediately push another —
-   * and since back() only takes effect on the next turn of the loop, the pop
-   * would land on the entry we had just pushed and quietly take it away.
+   * Back closes the panel on top; then, in a puzzle, it leads to the main page,
+   * and from Stats opened in a puzzle to that puzzle first. Only the main page
+   * itself lets Back out of the game. Called whenever another page has come up.
    */
-  private syncQueued = false;
-  private syncGuard(): void {
-    if (this.syncQueued) return;
-    this.syncQueued = true;
-    queueMicrotask(() => {
-      this.syncQueued = false;
-      if (this.guardWanted()) this.armBack();
-      else if (this.guarded) {
-        this.guarded = false;
-        this.spending = true;
-        history.back();
-      }
-    });
-  }
+  private settleBack = backWith({
+    pages: () => (this.onMenu ? 0 : this.statsFrom === null ? 1 : 2),
+    leave: () => (this.statsFrom === null ? this.goMenu() : this.leaveStats()),
+  });
 
   /**
    * The one way the theme changes, whether from the moon on the bar or the
@@ -354,7 +274,7 @@ class App implements AppContext {
     this.onMenu = true;
     this.statsFrom = null;
     this.mount(buildMenu(this));
-    this.syncGuard();
+    this.settleBack();
     /*
      * A finger that tapped twice left the puzzle, the win box or Stats with the
      * first tap: the second must not deal a puzzle here, which would cost the
@@ -362,7 +282,7 @@ class App implements AppContext {
      * panel or for a change in another copy, or two quick taps on the same
      * switch would count as one.
      */
-    if (cameHere) expectSecondTap();
+    if (cameHere) screenChanged();
   }
 
   /**
@@ -380,10 +300,10 @@ class App implements AppContext {
     this.history = loadHistory();
     this.onMenu = false;
     this.statsFrom = from ?? null;
-    this.armBack();
     this.mount(buildStats(this, level, this.statsFrom));
+    this.settleBack();
     // Stats always takes the place of another page: the menu or a puzzle.
-    expectSecondTap();
+    screenChanged();
   }
 
   /**
@@ -547,14 +467,14 @@ class App implements AppContext {
     if (game !== this.finishedBoard) this.finishedBoard = null;
     this.onMenu = false;
     this.statsFrom = null;
-    this.armBack();
     this.play?.destroy();
     clear(this.root);
     const screen = new PlayScreen(this, game, seenAt);
     this.play = screen;
     this.root.append(screen.root);
+    this.settleBack();
     // The board is under the finger now, wherever the tap that asked for it was.
-    expectSecondTap();
+    screenChanged();
     // Nobody needs the first-game walkthrough over a puzzle already solved.
     if (!game.completed) openFirstGameTutorial();
   }

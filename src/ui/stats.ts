@@ -13,9 +13,9 @@ import {
   unfinishedGames,
 } from '../game/storage.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
-import { confirmDialog, toast } from './overlay.ts';
+import { confirmDialog, toast } from '../kit/panels.ts';
 import { binIcon } from './icons.ts';
-import { bindTap } from './pointer.ts';
+import { bindTap } from '../kit/taps.ts';
 import type { AppContext } from './app-context.ts';
 
 /**

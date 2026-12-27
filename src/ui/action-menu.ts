@@ -1,5 +1,5 @@
 import { el } from '../kit/dom.ts';
-import { openOverlay } from './overlay.ts';
+import { openOverlay } from '../kit/panels.ts';
 
 export interface MenuAction {
   label: string;

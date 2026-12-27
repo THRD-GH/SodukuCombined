@@ -4,7 +4,7 @@ import { allSaves, discardGame, discardWords, reviseHistory } from '../game/stor
 import type { AppContext } from './app-context.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { binIcon } from './icons.ts';
-import { confirmDialog, openOverlay, toast } from './overlay.ts';
+import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 
 /** Pick up or discard any parked game without going through Stats. */
 export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): void {
