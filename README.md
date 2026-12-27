@@ -37,16 +37,18 @@ from the start.
 precache list always matches the hashed filenames. `npm run icons` redraws the
 app icons.
 
-### Shared code: `tools/kit/`
+### Shared code: `tools/kit/` and `src/kit/`
 
-The service worker and the build stamp come from
-[dandoku-kit](https://github.com/THRD-GH/dandoku-kit), which all four DanDoku
-games share. **Do not edit anything in `tools/kit/`**: every build starts with
-`node tools/kit/kit.ts check`, which compares those files against the hashes in
-`kit.lock.json` and stops the build if one has been touched. Change the kit in
-its own repo, release a version, then take it here with
-`node tools/kit/kit.ts take v2`. Anything this game needs that the kit does not
-do belongs in a file of its own, outside `tools/kit/`.
+Code the four DanDoku games share comes from
+[dandoku-kit](https://github.com/THRD-GH/dandoku-kit): the build's own files in
+`tools/kit/`, and in `src/kit/` the ones the game ships. **Do not edit anything
+in either folder**: every build starts with `node tools/kit/kit.ts check`,
+which compares those files against the hashes in `kit.lock.json` and stops the
+build if one has been touched. Change the kit in its own repo, release a
+version, then take it here with `node tools/kit/kit.ts take <version>`. What
+each file does is the kit's README to say; `kit.lock.json` says which version
+and which files this game holds. Anything this game needs that the kit does not
+do belongs in a file of its own, outside both folders.
 
 ## Where the game lives
 
@@ -86,9 +88,9 @@ Alt otherwise belong to the browser.
 npm test
 ```
 
-The state, hint and pointer checks below, and the quick half of the smoke
-test. About a minute. `.github/workflows/test.yml` runs it on GitHub, along
-with the shared script that plays each game at three sizes.
+The state and hint checks below, and the quick half of the smoke test. About
+a minute. `.github/workflows/test.yml` runs it on GitHub, along with the
+shared script that plays each game at three sizes.
 
 ## Engine smoke test
 
@@ -121,11 +123,19 @@ with every reason read back against the board of that moment. A hint that says
 "only one digit is left in it" about a cell showing two is the fault this
 catches, and no screenshot would show it. Ten seconds.
 
-## Pointer checks
+## The rules behind a tap
+
+Which press a click belongs to, what a second tap after a page has come up
+does, and what the browser's Back button means are the kit's rules now, in
+`src/kit/taps.ts`, `panels.ts` and `back.ts`. They are checked in the kit's own
+repo, and the shared script plays this build through them:
 
 ```bash
-node tools/pointer-test.ts
+node ../dandoku-kit/tests/play.ts dist
 ```
 
-The rules behind a tap: which press a click belongs to, what a second tap after
-a page has come up does, and where on the difficulty dial a press counts.
+The one rule of its own left here is the difficulty dial: `stopFor` in
+`src/ui/dial.ts` says which stop a press means, and is kept apart from the
+drawing so it can be checked without a browser. `tools/pointer-test.ts` did
+that and went with the rest of the game's own pointer code, so nothing checks
+it at the moment.
