@@ -1,10 +1,10 @@
 {
   "kit": "https://github.com/THRD-GH/dandoku-kit",
-  "version": "v5",
-  "commit": "dcc40bebd7137b9fd005117707fe0a90660922d2",
+  "version": "v6",
+  "commit": "c74c9e092cb333f48725ff70ce69ddb597fcec70",
   "files": {
     "build/kit.ts": "255ec370b4232cb448bd26704e1a76678cb05276d99802730e6b912574fe7287",
-    "build/page.ts": "2a68f24fdb102dbccc72413bc451f98f6103bdaa3cf553e11c233839991626f7",
+    "build/page.ts": "803d3aff6e5bfe3d68f1de0fb6afa2cd93005aa43efe9822106209bacdfa5043",
     "build/service-worker.ts": "aa031b37a9a37fc840a443c5cf03088d1bd95c592bebbc8e070f679a066acc6b",
     "build/stamp.ts": "6c1616c474874eed6c19b728a594a216667649477b58fcfc92608690b3efffca",
     "web/back.ts": "90ca7144447bb1dc52fd216f1435b489410459a2cb91f43ed99217418a4679d5",
@@ -14,13 +14,14 @@
     "web/fireworks.ts": "8faad24bb439445665cd5c6a5f2236ae9575684b1f61c0b1a13cd940126c9343",
     "web/hint.ts": "2ac3b2edfc3524a565ebfa99573495c3a50e0f243be83eea08b162419ae416be",
     "web/keep-clear.ts": "e5969e46f510bd71a9e34191f6544858746fbc977e0b02f3061fa35d8b7fa0ca",
+    "web/keys.ts": "73b01b4abd0f42d5021dc2ff1b0e140d2e86729a90fe30be285c3d087a0a6e02",
     "web/making.ts": "60963c9f3364ba3e68b7d68234e45070c4f43d4d212ffb8386b7c11f00a71f63",
     "web/page.ts": "d614fc182ea5f3b0222afda5b0009a12547877c7d24cee54fcd397382e3d4c36",
     "web/panels.ts": "9833002cd1ccd0ce1fd1bdfb51b3d9ea839cf8b1438752928d96ede9a7563f04",
-    "web/stored.ts": "b5bf858a867e7ec9d4e801b8b069ef63c0eec5e3661a6c63d978a0d02e257845",
+    "web/stored.ts": "40b53df7150e555864dce207a8e5bdffa702706d62a181e3892b3d4a03febf7a",
     "web/taps.ts": "79a463eadd2f4e8bf92f704fa7ccc60af9f68afcaf88ee838524a93d595c77f1",
     "web/updates.css": "0355e13ef33415b3c19b11492f0730febbc515b57bed21f110dbdb3357b0acad",
-    "web/updates.ts": "2f91cfb2eccbf2195f967a4181cbb4fd23ead1fa4619c05283baa8ae26626c86",
+    "web/updates.ts": "23a32e5c95c90cdab940b480f59a273cf9a83a02d257a86a4ac3a0746a1deba0",
     "web/wakelock.ts": "6fe4d40052e3925cc69ba181ac99e2cddec69ac61f539e91f854e7d6544b32a7"
   }
 }

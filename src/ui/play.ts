@@ -25,6 +25,7 @@ import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import { cellName, describeTechnique } from './explain.ts';
 import { hintText } from './hint-text.ts';
 import { clockIcon, pencilIcon, undoArrow } from './icons.ts';
+import { digitKey } from '../kit/keys.ts';
 import { bindTap } from '../kit/taps.ts';
 import type { AppContext } from './app-context.ts';
 import { openActionMenu } from './action-menu.ts';
@@ -1087,20 +1088,6 @@ export class PlayScreen {
 
   // ---------------------------------------------------------------- keyboard
 
-  /**
-   * The digit a key stands for, or 0.
-   *
-   * Read from the key's place on the board rather than from the character it
-   * produced: with Shift held that character is a sign, and which sign depends
-   * on the country. Shift+2 is a quotation mark on a Swiss keyboard and an
-   * at-sign on a British one, so "Shift and a digit" simply did nothing.
-   */
-  private static digitOf(e: KeyboardEvent): number {
-    const place = /^Digit([1-9])$/.exec(e.code);
-    if (place) return Number(place[1]);
-    return /^[1-9]$/.test(e.key) ? Number(e.key) : 0;
-  }
-
   handleKey(e: KeyboardEvent): void {
     if (document.querySelector('.overlay')) return;
     if (this.paused) {
@@ -1130,12 +1117,18 @@ export class PlayScreen {
       return;
     }
 
-    const digit = PlayScreen.digitOf(e);
-    if (digit > 0) {
+    /*
+     * Which digit a key stands for, and whether Shift is held with it, are the
+     * kit's to say: the character a key produces with Shift depends on the
+     * country, and on the number pad Windows hides the Shift altogether and
+     * sends an arrow instead. Both are the same question in every game.
+     */
+    const pressed = digitKey(e);
+    if (pressed !== null) {
       // A key held down repeats; one press is one move.
       if (e.repeat) return;
-      if (e.shiftKey) this.forceDigit(digit);
-      else this.tapDigit(digit);
+      if (pressed.shift) this.forceDigit(pressed.digit);
+      else this.tapDigit(pressed.digit);
       e.preventDefault();
       return;
     }
