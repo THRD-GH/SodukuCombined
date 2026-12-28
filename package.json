@@ -9,7 +9,7 @@
     "icons": "node tools/make-icons.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node tools/state-test.ts && node tools/hint-test.ts && node tools/smoke.ts --quick"
+    "test": "node tools/state-test.ts && node tools/hint-test.ts && node tools/dial-test.ts && node tools/smoke.ts --quick"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

@@ -88,8 +88,8 @@ Alt otherwise belong to the browser.
 npm test
 ```
 
-The state and hint checks below, and the quick half of the smoke test. About
-a minute. `.github/workflows/test.yml` runs it on GitHub, along with the
+The state, hint and dial checks below, and the quick half of the smoke test.
+About a minute. `.github/workflows/test.yml` runs it on GitHub, along with the
 shared script that plays each game at three sizes.
 
 ## Engine smoke test
@@ -134,8 +134,15 @@ repo, and the shared script plays this build through them:
 node ../dandoku-kit/tests/play.ts dist
 ```
 
-The one rule of its own left here is the difficulty dial: `stopFor` in
-`src/ui/dial.ts` says which stop a press means, and is kept apart from the
-drawing so it can be checked without a browser. `tools/pointer-test.ts` did
-that and went with the rest of the game's own pointer code, so nothing checks
-it at the moment.
+The one rule of its own left here is the difficulty dial, which has a check
+of its own:
+
+```bash
+node tools/dial-test.ts
+```
+
+`stopFor` in `src/ui/dial.ts` says which stop a press means, and is kept apart
+from the drawing so it can be read without a browser. The six stops answer, so
+does half a stop of grace at each end of the sweep, and the hub, the gap at the
+bottom where nothing is drawn, and the corners of its box are not the dial's.
+Instant.
