@@ -222,6 +222,21 @@ export const sunIcon = (): SVGSVGElement =>
     ],
   );
 
+/**
+ * The triangle in front of a list that folds away: down when it is open, right
+ * when it is shut.
+ *
+ * Drawn rather than typed, like the cog and the moon, but for a second reason:
+ * the triangle characters are not in the game's own letters, so Windows went
+ * through every font on the machine to find one, and Stats opened up to eight
+ * tenths of a second late the first time after a start.
+ */
+export const caretIcon = (open: boolean): SVGSVGElement => {
+  const svg = icon(['path', { fill: 'currentColor', d: open ? 'M3.6 6.2h8.8L8 11.2z' : 'M6.2 3.6 11.2 8l-5 4.4z' }]);
+  svg.setAttribute('class', 'caret');
+  return svg;
+};
+
 /** Stats: a chart of three bars, rising, on its baseline. */
 export const statsIcon = (): SVGSVGElement =>
   icon(['path', { ...line, d: 'M2.5 14h11M4.5 11.5V9M8 11.5V5.5M11.5 11.5V2.5' }]);

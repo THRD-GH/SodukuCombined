@@ -6,6 +6,15 @@
  * the first run.
  */
 :root {
+  /*
+   * Windows' contrast mode repaints a page in the few colours the player has
+   * chosen, which a puzzle cannot survive: the picked cell looked like every
+   * other, the menu button was an empty box, and nothing said which rules were
+   * switched on. The game keeps its own colours there, and they already meet
+   * the contrast the mode is asked for.
+   */
+  forced-color-adjust: none;
+
   --font-ui: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
   /* Labels, ids, kickers and keypad digits: the site's monospace register. */
   --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
@@ -52,8 +61,15 @@
   --cage: #6d6456;
   --sum: #d7cbb2;
   --mark: #9b917f;
+  /*
+   * The same marks in the cell the player has picked, where the gold wash
+   * lifts the ground from 21 to 71 in each channel: the quieter grey came to
+   * 3.0 against it, and this is 4.7. Quiet is relative to the ground, so the
+   * mark is still the softest thing in the cell, well under the answer's 8.1.
+   */
+  --mark-sel: #c0b7a5;
   /* A cell down to its last candidate. */
-  --single: #7fbf8e;
+  --single: #86c694;
   --single-bg: rgba(127, 191, 142, 0.13);
   /* Cages counted into the tally. Violet: the board already spends gold on the
      cursor, blue on matching digits and green on a solved cell, so this is the
@@ -63,7 +79,15 @@
   /* Cells a hint is pointing at. */
   --spotlit: rgba(214, 178, 94, 0.3);
   --error: #e2564b;
-  --clash: #a8564a;
+  /*
+   * A digit that clashes with another, on a board whose cells may carry a
+   * jigsaw or window tint under it. The old dark red came to 2.3 against those
+   * tints and 3.1 against a plain cell; a light salmon reads as the same
+   * warning and gives 5.1 to 8.0 wherever a clash can show, 4.7 in the picked
+   * cell. Only the Colour variant's wash goes lighter than a red can follow,
+   * and there the answer digit itself is at the edge of 4.5.
+   */
+  --clash: #f5a294;
   --sel: rgba(214, 178, 94, 0.26);
   --peer: rgba(255, 255, 255, 0.045);
   --cage-peer: rgba(214, 178, 94, 0.07);
@@ -128,12 +152,15 @@
   --cage: #8a8072;
   --sum: #2f2921;
   --mark: #7a7264;
+  /* 3.5 against the picked cell's wash before, 4.7 now: see night. */
+  --mark-sel: #655e51;
   --single: #3f6b46;
   --single-bg: rgba(63, 107, 70, 0.12);
   --tallied: rgba(124, 70, 176, 0.2);
   --spotlit: rgba(190, 150, 60, 0.42);
   --error: #a8221c;
-  --clash: #b8604f;
+  /* 3.3 against a tinted cell before, 5.7 now, and 7.5 on a plain one. */
+  --clash: #8c3a2a;
   --sel: rgba(190, 150, 60, 0.32);
   --peer: rgba(22, 18, 12, 0.045);
   --cage-peer: rgba(107, 99, 87, 0.08);
@@ -189,6 +216,10 @@
   --cage: #ffffff;
   --sum: #f0e442;
   --mark: #56b4e9;
+  /* Already 5.0 against the picked cell, and the palette is the one that must
+     not be touched: these are Okabe and Ito's eight, so that the hues can be
+     told apart. */
+  --mark-sel: #56b4e9;
   --single: #33e0b0;
   --single-bg: rgba(0, 158, 115, 0.22);
   --tallied: rgba(204, 121, 167, 0.38);
@@ -452,6 +483,17 @@ textarea {
   display: block;
 }
 
+/*
+ * The triangle in front of a list that folds away. In em, so it keeps step
+ * with the words beside it whatever size they are.
+ */
+.btn .caret {
+  width: 0.72em;
+  height: 0.72em;
+  vertical-align: -0.04em;
+  margin-right: 0.34em;
+}
+
 /* ---------- board ---------- */
 
 /* minmax(0, 1fr) on both axes, not plain 1fr: with content-sized rows a big
@@ -687,6 +729,11 @@ textarea {
 .mark {
   display: grid;
   place-items: center;
+}
+
+/* Lighter in the picked cell, whose wash lifts the ground: see --mark-sel. */
+.cell.sel .marks {
+  color: var(--mark-sel);
 }
 
 /* Cells a hint is pointing at. Loud on purpose and short-lived. */
@@ -963,9 +1010,27 @@ body.has-bg .screen {
   padding: 4px 2px;
   /* The word gives way, not the column: see the note on the grid above. */
   min-width: 0;
-  white-space: nowrap;
+  /*
+   * And the way it gives is a second line, not an ellipsis: with one line only,
+   * the button for Compute Candidates read "Compute" and three dots at every
+   * size, and "Compu" and three dots on a small phone. The row keeps the height
+   * the keypad beside it sets, so a second line costs the board nothing.
+   */
+  white-space: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+
+/*
+ * A small phone with wide letters is the tight case: smaller letters and the
+ * whole of the track to write in, so two words still fit side by side in it
+ * rather than the page growing wider than the window.
+ */
+@media (max-width: 340px) {
+  .controls .actions .btn {
+    font-size: 12px;
+    padding: 4px 0;
+  }
 }
 
 /* Undo and redo share one cell of the actions grid. */
@@ -2343,6 +2408,8 @@ body.has-bg .screen {
 .tutorial-chip-on { background: var(--accent-dim) !important; border-color: var(--accent) !important; color: var(--text) !important; }
 .tutorial-ready { flex-wrap: wrap; }
 .tutorial-ready span { padding: 9px 12px; border: 1px solid var(--line); border-radius: 2px; background: var(--panel-2); font-size: 12px; font-weight: 750; }
+/* The drawn undo arrow, in step with the word beside it. */
+.tutorial-ready span svg { width: 1.15em; height: 1.15em; vertical-align: -0.26em; }
 .tutorial-copy { min-height: 58px; }
 
 /* Technique guide: one page per technique, sized to fit a phone whole. */

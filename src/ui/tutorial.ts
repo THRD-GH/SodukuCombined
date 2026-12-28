@@ -1,4 +1,5 @@
 import { clear, el } from '../kit/dom.ts';
+import { undoArrow } from './icons.ts';
 import { openOverlay } from '../kit/panels.ts';
 
 const TUTORIAL_KEY = 'sv:v1:tutorial-complete';
@@ -38,7 +39,19 @@ function buildDemo(kind: Demo): HTMLElement {
     }
     return el('div', { class: 'tutorial-picture' }, chips, el('span', { class: 'tutorial-caption' }, 'X · Jigsaw Sudoku: one pool of puzzles'));
   }
-  return el('div', { class: 'tutorial-picture tutorial-ready' }, ...['CLEAR', '↶ Undo', '? Hint'].map((label) => el('span', {}, label)));
+  /*
+   * The undo arrow is drawn, not typed: as a character it is in none of the
+   * game's letters, so Windows went looking through every font on the machine
+   * for it, which cost the picture three to six tenths of a second. It is the
+   * same arrow the button on the play screen wears.
+   */
+  return el(
+    'div',
+    { class: 'tutorial-picture tutorial-ready' },
+    el('span', {}, 'CLEAR'),
+    el('span', {}, undoArrow(), ' Undo'),
+    el('span', {}, '? Hint'),
+  );
 }
 
 function tutorialComplete(): boolean {

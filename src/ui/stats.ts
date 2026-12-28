@@ -14,7 +14,7 @@ import {
 } from '../game/storage.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { confirmDialog, toast } from '../kit/panels.ts';
-import { binIcon } from './icons.ts';
+import { binIcon, caretIcon } from './icons.ts';
 import { bindTap } from '../kit/taps.ts';
 import type { AppContext } from './app-context.ts';
 
@@ -170,8 +170,8 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     drawTotals();
 
     const unfinishedCount = unfinishedGames().length;
-    unfinishedTab.textContent =
-      `${showUnfinished ? '▾' : '▸'} Unfinished games (${unfinishedCount})`;
+    clear(unfinishedTab);
+    unfinishedTab.append(caretIcon(showUnfinished), `Unfinished games (${unfinishedCount})`);
     unfinishedTab.classList.toggle('primary', showUnfinished);
     unfinishedSummary.hidden = !showUnfinished;
     unfinishedRows.hidden = !showUnfinished;
