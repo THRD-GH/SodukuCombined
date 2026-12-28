@@ -33,6 +33,11 @@ It is a PWA: installable from the browser, and it runs offline. The service
 worker precaches the app shell; puzzles are generated locally and work offline
 from the start.
 
+A new version is picked up on its own, and `Check for updates` under Settings /
+Game asks the site at once for the player who would rather not wait. It says
+what came of it and restarts the game if there is a new version; an unfinished
+puzzle is safe, because it is stored as the page goes.
+
 `npm run build` regenerates `dist/sw.js` from the actual build output, so the
 precache list always matches the hashed filenames. `npm run icons` redraws the
 app icons.

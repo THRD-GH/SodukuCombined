@@ -2,8 +2,9 @@ import { exportBackup, importBackup, saveSettings } from '../game/storage.ts';
 import { openBackup, saveFile } from '../kit/stored.ts';
 import { BACKGROUNDS, customPhoto, forgetPhoto, keepPhoto } from '../game/backgrounds.ts';
 import type { InputStyle, KeypadSide, Settings, Theme } from '../game/storage.ts';
-import { clear, el, many } from '../kit/dom.ts';
+import { buildStamp, clear, el, many } from '../kit/dom.ts';
 import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
+import { askForUpdate } from '../kit/updates.ts';
 import type { AppContext } from './app-context.ts';
 
 /** Only the on/off settings belong on this screen. */
@@ -410,11 +411,23 @@ export function openSettings(ctx: AppContext): void {
       el('div', { class: 'tabs' }, save, load, file),
     );
 
+    // The game carries its own copy and updates itself when the site has a new
+    // one, so this is for the player who would rather ask than wait.
+    const update = el('button', { class: 'btn' }, 'Check for updates');
+    update.addEventListener('click', () => void askForUpdate(update, toast));
+
+    const updateRow = stacked(
+      'This app',
+      `${buildStamp()}. This asks the site now, and restarts the app if there is a new version.`,
+      el('div', { class: 'tabs' }, update),
+    );
+
     const gameRows: HTMLElement[] = [
       inputRow,
       ...rows(['allowSingleCandidates', 'autoRemoveCandidates', 'instantCheck']),
       groupRow(GROUPS.holds),
       dataRow,
+      updateRow,
     ];
     const displayRows: HTMLElement[] = [
       themeRow,
