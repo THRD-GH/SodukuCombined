@@ -69,6 +69,8 @@
   --text: #f4efe5;
   --dim: #b9c4cf;
   --accent: #8fb4d6;
+  /* The accent for small text on the page itself, where the day's is too pale. */
+  --accent-text: var(--accent);
   /* The same entry where a wash lies under it: see the note on the two inks. */
   --accent-tint: #c3dff6;
   --accent-dim: #33465a;
@@ -84,6 +86,9 @@
   --mark-tint: #e2dccf;
   /* A cell down to its last candidate, which is always a washed one. */
   --single: #96cea2;
+  /* The same green where a colour, region or window wash lies under it as
+     well: 3.3 against the worst of those, and 4.6 now. */
+  --single-tint: #c4ecce;
   --single-bg: rgba(127, 191, 142, 0.13);
   /* Cages counted into the tally. Violet: the board already spends gold on the
      cursor, blue on matching digits and green on a solved cell, so this is the
@@ -163,8 +168,14 @@
   --line-strong: #17273d;
   --cell: #fffdfa;
   --text: #17273d;
-  --dim: #66717c;
+  /* The home page's grey, which the other games use too: the old one came to
+     4.3 against the cream, and this is 5.5. */
+  --dim: #56616c;
   --accent: #3979a8;
+  /* Small blue words on the cream ground, where the accent itself is 4.1. The
+     accent stays as it is: it is the house blue, shared with the home page and
+     the other games, and it is on borders, headings and large text throughout. */
+  --accent-text: #346d98;
   /* Darker, not lighter: by day a wash drops the cream cell rather than lifting
      it, so the second ink goes the other way. 2.5 before, 5.5 now. */
   --accent-tint: #1f5075;
@@ -176,6 +187,9 @@
   /* 3.3 against the worst washed cell before, 5.5 now: see night. */
   --mark-tint: #4d473c;
   --single: #325538;
+  /* Only one green by day: a wash drops the cream cell rather than lifting it,
+     and the dark green holds at 4.6 against the worst of them. */
+  --single-tint: var(--single);
   --single-bg: rgba(63, 107, 70, 0.12);
   --tallied: rgba(124, 70, 176, 0.2);
   --spotlit: rgba(190, 150, 60, 0.42);
@@ -245,6 +259,12 @@
      hues can be told apart, so this is the same blue drawn lighter. */
   --mark-tint: #b5e2ff;
   --single: #33e0b0;
+  /* 4.0 where a jigsaw region and a window meet under a hint, 4.8 now; the
+     same green drawn lighter, so the eight hues stay the eight. Lighter than
+     the #66e8c2 proposed, which measured 4.4 on three of those grounds: where
+     a region and a window share a cell they step back once between them, not
+     once each, so that ground is lighter than it looks on paper. */
+  --single-tint: #7af0cd;
   --single-bg: rgba(0, 158, 115, 0.22);
   --tallied: rgba(204, 121, 167, 0.38);
   --spotlit: rgba(86, 180, 233, 0.35);
@@ -777,11 +797,24 @@ textarea {
 .cell {
   --digit-ink: var(--accent);
   --mark-ink: var(--mark);
+  --single-ink: var(--single);
 }
 
 .cell:is(.single, .sel, .spotlit, .diag-tint, .window, [class*='clr-'], [class*='reg-c']) {
   --digit-ink: var(--accent-tint);
   --mark-ink: var(--mark-tint);
+}
+
+/*
+ * The green of a last candidate takes a shorter list, because a single cell
+ * paints its own green wash and that wash wins over a diagonal, the cursor and
+ * a hint: those cells show the plain cell colour under their own green, where
+ * the first green reads at 6.9. It is the washes drawn over the top that leave
+ * it pale, from 3.3 at night, so only a colour, a region or a window asks for
+ * the second draw. A board with no colour on it therefore keeps the one green.
+ */
+.cell:is(.window, [class*='clr-'], [class*='reg-c']) {
+  --single-ink: var(--single-tint);
 }
 
 /* The answer should read at a glance and clearly outrank the pencil marks.
@@ -833,7 +866,7 @@ textarea {
 }
 
 .cell.single .marks {
-  color: var(--single);
+  color: var(--single-ink);
   font-weight: 800;
 }
 
@@ -1221,6 +1254,9 @@ body.has-bg .screen {
   color: var(--k-session-text);
 }
 
+/* A digit placed nine times. Faded on purpose, and measured as such: 2.0 by
+   day, which is deliberate and is how the other games show a spent key. A
+   control that is done with is not reading matter. */
 .key.done {
   color: var(--dim);
   opacity: 0.45;
@@ -1803,7 +1839,7 @@ body.has-bg .screen {
 }
 
 .source.new .source-name {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /*
@@ -1865,7 +1901,6 @@ body.has-bg .screen {
 .build-stamp {
   margin: 2px 0 0;
   color: var(--dim);
-  opacity: 0.65;
   font-size: 10.5px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -1986,8 +2021,9 @@ body.has-bg .screen {
   letter-spacing: 3px;
 }
 
+/* Black in every theme, so the grey is the night's: the day's is made for paper. */
 .paused p {
-  color: var(--dim);
+  color: #b9c4cf;
   margin: 8px 0 0;
 }
 
@@ -2265,7 +2301,7 @@ body.has-bg .screen {
 /* Heading over the second half of the Stats screen. */
 .section-label {
   margin: 14px 0 6px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.6px;
@@ -2481,6 +2517,19 @@ body.has-bg .screen {
   display: grid;
   place-items: center;
 }
+
+/*
+ * In high contrast the accent wash is a bright blue, and everything drawn on
+ * the strip is a picture of the board or the bar in colours chosen against a
+ * panel ground: the arrow came to 2.2 there, the captions to 3.1 and the marks
+ * in the picked cell to 2.9. On the panel's black the little grid's washes lie
+ * as they do on the board. The border keeps the strip marked out as a picture,
+ * and the other two themes keep the wash, which is the look as it is meant to
+ * be. One word of it is still short at night: see the marks in the picked cell.
+ */
+:root[data-theme='contrast'] .tutorial-demo {
+  background: var(--panel);
+}
 /* Wrapping, so the caption drops under the picture rather than out of the
    panel: on a 320 phone the four variant chips left it no room beside them. */
 .tutorial-picture { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; width: 100%; }
@@ -2520,7 +2569,8 @@ body.has-bg .screen {
   border-radius: 2px;
   padding: 8px 10px;
 }
-.guide-technique b { color: var(--accent); font-size: 14px; }
+/* On the second panel colour, where the accent itself comes to 4.1 by day. */
+.guide-technique b { color: var(--accent-text); font-size: 14px; }
 .guide-technique p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text); }
 .guide-progress { margin: 8px 0; text-align: center; color: var(--dim); font-size: 11.5px; }
 .guide-title { margin: 6px 0; font-size: 19px; color: var(--accent); }
