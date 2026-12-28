@@ -61,6 +61,11 @@ one merges it in and empties the link. Nothing is deleted at the old address,
 and merging keeps whichever copy of a puzzle is further on, so arriving a
 second time with older games cannot undo newer progress.
 
+The copy at the old address is not rebuilt with the game any more: since the
+only page anyone reaches there is the one that passes them on, which does not
+change, `.github/workflows/deploy.yml` is started by hand alone. dandoku.com is
+built and published by the site's own repository.
+
 `src/game/relocate.ts` is written to be lifted into the other DanDoku games,
 which face the same move: it imports nothing from the app around it and is
 given the host to leave, the address to go to, and a pair of functions that

@@ -1,8 +1,10 @@
 name: Deploy to GitHub Pages
 
+# By hand only. This address has sent players on to dandoku.com since
+# 22 December, and the page that does it does not change with the game, so
+# building and publishing it at every push was 84 runs of pure waste. Start it
+# from the Actions tab if the redirect itself ever needs rebuilding.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +23,9 @@ jobs:
   # so splitting this in two would cost a whole extra minute for no benefit.
   deploy:
     runs-on: ubuntu-latest
+    # Nothing here takes two minutes; without a limit a hung job would hold a
+    # machine for GitHub's six hours.
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -29,7 +34,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
           cache: npm
 
       - run: npm ci
