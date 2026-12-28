@@ -253,9 +253,17 @@ export class PlayScreen {
     });
     this.undoPair.append(this.undoBtn, this.redoBtn);
 
-    // Fill every justifiable candidate — the variant units make hand-marking
-    // slow, so the aid earns a button rather than a menu line.
-    const compute = el('button', { class: 'btn aid' }, 'Compute Candidates');
+    /*
+     * Fill every justifiable candidate — the variant units make hand-marking
+     * slow, so the aid earns a button rather than a menu line.
+     *
+     * The soft hyphen is the only place in the game that needs one: this is
+     * the longest label on the narrowest control, and on a phone whose letters
+     * are wider than ours "Candidates" is wider than its column on its own. A
+     * soft hyphen is nothing at all until that happens, and then it is a
+     * hyphen where a hyphen belongs rather than a word stopped mid-letter.
+     */
+    const compute = el('button', { class: 'btn aid' }, 'Compute Candi\u00ADdates');
     compute.addEventListener('click', () => this.doFillCandidates());
 
     const restart = el('button', { class: 'btn session' }, 'Restart');

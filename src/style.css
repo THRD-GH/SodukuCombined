@@ -1017,6 +1017,12 @@ body.has-bg .screen {
    * the keypad beside it sets, so a second line costs the board nothing.
    */
   white-space: normal;
+  /*
+   * No break-anywhere here. Where a word is wider than its column, as
+   * "Candidates" is on a phone whose letters are wider than ours, the soft
+   * hyphen in that one label breaks it with a hyphen; break-anywhere would
+   * win over the hyphen, because stopping mid-letter fits one letter more.
+   */
   overflow: hidden;
   line-height: 1.15;
 }
