@@ -164,19 +164,14 @@
   --cell: #fffdfa;
   --text: #17273d;
   --dim: #66717c;
-  /*
-   * A shade deeper than it was, because by day the quiet ink has to hold up in
-   * the highlighted cells too: 4.4 and 4.0 against the peer and matching-digit
-   * washes before, 5.0 and 4.7 now, and 5.4 on a plain cell.
-   */
-  --accent: #346d98;
+  --accent: #3979a8;
   /* Darker, not lighter: by day a wash drops the cream cell rather than lifting
      it, so the second ink goes the other way. 2.5 before, 5.5 now. */
   --accent-tint: #1f5075;
   --accent-dim: #dbe8ee;
   --cage: #8a8072;
   --sum: #2f2921;
-  /* 4.3 against a peer cell's wash before, 4.7 now; see the entry colour. */
+  /* 4.3 against a peer cell's wash before, 4.7 now: see night's note. */
   --mark: #746c5e;
   /* 3.3 against the worst washed cell before, 5.5 now: see night. */
   --mark-tint: #4d473c;
