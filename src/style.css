@@ -599,9 +599,13 @@ textarea {
 }
 
 /* X: the diagonal cells carry a wash of the line's own colour. Declared
-   before the state tints, which set the same property and must win. */
+   before the state tints, which set the same property and must win. Mixed here
+   rather than read from --diag-bg, which is mixed on the root: a custom
+   property is substituted where it is declared, so the cells would inherit the
+   finished colour and a cell stepping --diag-alpha back would change nothing.
+   --diag-bg stays for the variant previews, which are not cells. */
 .cell.diag-tint {
-  background: var(--diag-bg);
+  background: rgb(var(--diag-rgb) / var(--diag-alpha));
 }
 
 .cell.peer {
