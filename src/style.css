@@ -38,6 +38,18 @@
   --hue-6: 150 100 220;
   --hue-7: 225 120 180;
   --hue-8: 150 150 150;
+
+  /*
+   * Each wash is declared twice over: the theme sets its full strength below,
+   * and the board reads the alpha. That lets a rule further down have a wash
+   * step back in the cells where a second layer already lies under it, without
+   * every theme having to spell out a second set of numbers.
+   */
+  --clr-alpha: var(--clr-wash);
+  --reg-alpha: var(--reg-wash);
+  --win-alpha: var(--win-wash);
+  --diag-alpha: var(--diag-wash);
+  --diag-bg: rgb(var(--diag-rgb) / var(--diag-alpha));
 }
 
 /* Night is the default; the Theme setting swaps in day or high contrast.
@@ -57,19 +69,21 @@
   --text: #f4efe5;
   --dim: #b9c4cf;
   --accent: #8fb4d6;
+  /* The same entry where a wash lies under it: see the note on the two inks. */
+  --accent-tint: #b7cee4;
   --accent-dim: #33465a;
   --cage: #6d6456;
   --sum: #d7cbb2;
   --mark: #9b917f;
   /*
-   * The same marks in the cell the player has picked, where the gold wash
-   * lifts the ground from 21 to 71 in each channel: the quieter grey came to
-   * 3.0 against it, and this is 4.7. Quiet is relative to the ground, so the
-   * mark is still the softest thing in the cell, well under the answer's 8.1.
+   * The same marks wherever something is drawn under them. A wash lifts a
+   * night cell from a luminance of 0.02 to 0.11, and the quieter grey came to
+   * 2.3 against the worst of them; this is 4.8. Quiet is relative to the
+   * ground, so these are still the softest thing in the cell.
    */
-  --mark-sel: #c0b7a5;
-  /* A cell down to its last candidate. */
-  --single: #86c694;
+  --mark-tint: #e2dccf;
+  /* A cell down to its last candidate, which is always a washed one. */
+  --single: #96cea2;
   --single-bg: rgba(127, 191, 142, 0.13);
   /* Cages counted into the tally. Violet: the board already spends gold on the
      cursor, blue on matching digits and green on a solved cell, so this is the
@@ -81,13 +95,13 @@
   --error: #e2564b;
   /*
    * A digit that clashes with another, on a board whose cells may carry a
-   * jigsaw or window tint under it. The old dark red came to 2.3 against those
-   * tints and 3.1 against a plain cell; a light salmon reads as the same
-   * warning and gives 5.1 to 8.0 wherever a clash can show, 4.7 in the picked
-   * cell. Only the Colour variant's wash goes lighter than a red can follow,
-   * and there the answer digit itself is at the edge of 4.5.
+   * jigsaw, window or colour wash under it. The old dark red came to 2.3
+   * against those and 3.1 against a plain cell; a light salmon reads as the
+   * same warning and keeps 3.2 under the heaviest wash the board can show and
+   * 8.6 on a plain cell. A clash is a warning rather than reading matter, so 3
+   * is the mark it has to clear and not 4.5.
    */
-  --clash: #f5a294;
+  --clash: #f6ab9e;
   --sel: rgba(214, 178, 94, 0.26);
   --peer: rgba(255, 255, 255, 0.045);
   --cage-peer: rgba(214, 178, 94, 0.07);
@@ -126,12 +140,15 @@
   --k-tally-line: #6b4d85;
   --k-tally-text: #d9c2ee;
 
-  /* Variant dressing: diagonal lines, hyper windows, colour wash strength. */
-  --diag-bg: rgba(214, 178, 94, 0.24);
+  /* Variant dressing: diagonal lines, hyper windows, colour wash strength.
+     The colour wash was 0.36, which lifted a yellow cell past the point where
+     any ink at all reaches 4.5 against it: even pure white came to 4.4. */
+  --diag-rgb: 214 178 94;
+  --diag-wash: 0.24;
   --window-line: rgba(143, 180, 214, 0.35);
-  --clr-alpha: 0.36;
-  --reg-alpha: 0.15;
-  --win-alpha: 0.2;
+  --clr-wash: 0.3;
+  --reg-wash: 0.15;
+  --win-wash: 0.2;
 }
 
 /* Day: the puzzle page of a newspaper — cream stock, black ink, and no accent
@@ -148,13 +165,16 @@
   --text: #17273d;
   --dim: #66717c;
   --accent: #3979a8;
+  /* Darker, not lighter: by day a wash drops the cream cell rather than lifting
+     it, so the second ink goes the other way. 2.5 before, 5.5 now. */
+  --accent-tint: #1f5075;
   --accent-dim: #dbe8ee;
   --cage: #8a8072;
   --sum: #2f2921;
   --mark: #7a7264;
-  /* 3.5 against the picked cell's wash before, 4.7 now: see night. */
-  --mark-sel: #655e51;
-  --single: #3f6b46;
+  /* 3.3 against the worst washed cell before, 5.5 now: see night. */
+  --mark-tint: #4d473c;
+  --single: #325538;
   --single-bg: rgba(63, 107, 70, 0.12);
   --tallied: rgba(124, 70, 176, 0.2);
   --spotlit: rgba(190, 150, 60, 0.42);
@@ -189,11 +209,12 @@
   --k-tally-line: #cdb4e0;
   --k-tally-text: #6b3f96;
 
-  --diag-bg: rgba(190, 150, 60, 0.26);
+  --diag-rgb: 190 150 60;
+  --diag-wash: 0.26;
   --window-line: rgba(47, 79, 111, 0.3);
-  --clr-alpha: 0.3;
-  --reg-alpha: 0.16;
-  --win-alpha: 0.2;
+  --clr-wash: 0.3;
+  --reg-wash: 0.16;
+  --win-wash: 0.2;
 }
 
 /* High contrast: pure black behind white text, and every hue drawn from the
@@ -212,14 +233,16 @@
   --text: #ffffff;
   --dim: #c9c9c9;
   --accent: #56b4e9;
+  /* A lighter draw of the same sky blue, so the eight hues stay the eight. */
+  --accent-tint: #b5e2ff;
   --accent-dim: #0072b2;
   --cage: #ffffff;
   --sum: #f0e442;
   --mark: #56b4e9;
-  /* Already 5.0 against the picked cell, and the palette is the one that must
-     not be touched: these are Okabe and Ito's eight, so that the hues can be
-     told apart. */
-  --mark-sel: #56b4e9;
+  /* 1.8 against the worst washed cell, 5.2 now. The palette itself is the one
+     that must not be touched, these being Okabe and Ito's eight so that the
+     hues can be told apart, so this is the same blue drawn lighter. */
+  --mark-tint: #b5e2ff;
   --single: #33e0b0;
   --single-bg: rgba(0, 158, 115, 0.22);
   --tallied: rgba(204, 121, 167, 0.38);
@@ -255,11 +278,15 @@
   --k-tally-line: #cc79a7;
   --k-tally-text: #ffffff;
 
-  --diag-bg: rgba(240, 228, 66, 0.3);
+  --diag-rgb: 240 228 66;
+  --diag-wash: 0.3;
   --window-line: #f0e442;
-  --clr-alpha: 0.45;
-  --reg-alpha: 0.3;
-  --win-alpha: 0.34;
+  /* 0.45 before. The region and window washes keep their strength: on a board
+     carrying only one of them the digits reach the mark, and in this theme
+     telling the hues apart is the whole point. */
+  --clr-wash: 0.32;
+  --reg-wash: 0.3;
+  --win-wash: 0.34;
 }
 
 /* Heavier strokes: thin grey lines are the first thing to disappear. */
@@ -690,12 +717,63 @@ textarea {
 .cell.reg-c7::before { background: rgb(var(--hue-7) / var(--reg-alpha)); }
 .cell.reg-c8::before { background: rgb(var(--hue-8) / var(--reg-alpha)); }
 
+/*
+ * A wash steps back where a second layer already lies under it. Two reasons,
+ * and the same answer serves both: the layer below is already carrying the
+ * meaning, so the wash has little work left to do there; and two washes
+ * stacked leave the digits on a ground no ink of the theme's can reach. 0.6 is
+ * what it takes for the worst of them, a yellow region under an orange window
+ * on the high-contrast board, to come back to 4.5.
+ */
+.cell.peer,
+.cell.same,
+.cell.single,
+.cell.sel,
+.cell.spotlit {
+  --clr-alpha: calc(var(--clr-wash) * 0.6);
+  --reg-alpha: calc(var(--reg-wash) * 0.6);
+  --win-alpha: calc(var(--win-wash) * 0.6);
+}
+
+/* Jigsaw regions, hyper windows and the X diagonal are three systems that can
+   land on one cell at once; the Colour variant replaces all three, so it is
+   never part of the pile. Where two of them meet, each gives way. */
+.cell.diag-tint.window,
+.cell.diag-tint[class*='reg-c'],
+.cell.window[class*='reg-c'] {
+  --diag-alpha: calc(var(--diag-wash) * 0.6);
+  --reg-alpha: calc(var(--reg-wash) * 0.6);
+  --win-alpha: calc(var(--win-wash) * 0.6);
+}
+
+/*
+ * Two inks for the digits, and which of them a cell gets depends on what is
+ * drawn under it. On a plain cell the ground is the cell colour and the quiet
+ * ink reads at 4.6 or better. Under a wash or a highlight it does not: the
+ * wash lifts a night cell from a luminance of 0.02 to 0.11 and drops a day
+ * cell from 0.98 to 0.49, which is what left the digits on coloured cells
+ * looking pale. So any cell carrying a wash, a window, a diagonal or a
+ * highlight takes the second ink, chosen against the worst ground that cell
+ * can show. The pair is set on the cell rather than on the digits, so that the
+ * givens, a clash, a wrong entry and the single-candidate green all keep their
+ * own colours by their own rules below.
+ */
+.cell {
+  --digit-ink: var(--accent);
+  --mark-ink: var(--mark);
+}
+
+.cell:is(.peer, .same, .single, .sel, .spotlit, .diag-tint, .window, [class*='clr-'], [class*='reg-c']) {
+  --digit-ink: var(--accent-tint);
+  --mark-ink: var(--mark-tint);
+}
+
 /* The answer should read at a glance and clearly outrank the pencil marks.
    Entries wear the accent — pen over the printed givens. */
 .big {
   font-weight: 700;
   line-height: 1;
-  color: var(--accent);
+  color: var(--digit-ink);
   z-index: 2;
 }
 
@@ -721,7 +799,7 @@ textarea {
   grid-template-rows: repeat(3, 1fr);
   font-size: 0.32em;
   line-height: 1;
-  color: var(--mark);
+  color: var(--mark-ink);
   font-weight: 700;
   z-index: 1;
 }
@@ -731,10 +809,6 @@ textarea {
   place-items: center;
 }
 
-/* Lighter in the picked cell, whose wash lifts the ground: see --mark-sel. */
-.cell.sel .marks {
-  color: var(--mark-sel);
-}
 
 /* Cells a hint is pointing at. Loud on purpose and short-lived. */
 .cell.spotlit {
