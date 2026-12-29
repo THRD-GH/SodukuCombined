@@ -202,6 +202,14 @@ export class PlayScreen {
         onTap: (k) => this.tapDigit(k),
         onLong: (k) => this.forceDigit(k),
         onDouble: (k) => this.doubleDigit(k),
+        /*
+         * Typed on in a hurry, so nothing scrolls from the keys, a finger may
+         * slide as it lifts, and the digit counts as the other thumb comes
+         * down: it goes into the cell that was picked when it was typed. The
+         * buttons beside the keypad stay as they are, because in a very low
+         * window the page has to scroll and that is where a finger pulls it.
+         */
+        quick: true,
       },
       keyIndex,
     );
@@ -211,9 +219,12 @@ export class PlayScreen {
       onTap: () => this.tapClear(),
       onLong: () => this.doClear(),
       onDouble: () => this.doClear(),
+      quick: true,
     });
 
-    this.notesBtn.addEventListener('click', () => this.toggleNotes());
+    // A finger that slides as it lifts makes no click, so NOTES listens for a
+    // tap like the keys around it rather than for a click.
+    bindTap(this.notesBtn, { onTap: () => this.toggleNotes(), quick: true });
 
     bindTap(this.timerBox, {
       onTap: () => {
@@ -235,21 +246,34 @@ export class PlayScreen {
     bindTap(hint, {
       onTap: () => (this.ctx.settings.hintNeedsLongClick ? this.nag('Hint') : this.doHint()),
       onLong: () => this.doHint(),
-      // A hold means a hold: two quick taps must not stand in for it.
-      doubleTap: () => !this.ctx.settings.hintNeedsLongClick,
+      /*
+       * A hold means a hold, and two quick taps are two taps. While the hold
+       * was only asked for when the setting is off, two hurried taps took two
+       * hints and then a third for the hold they looked like.
+       */
+      doubleTap: false,
     });
 
     this.undoBtn.append(undoArrow());
     this.redoBtn.append(undoArrow(true));
+    /*
+     * Both taps of a double tap have already undone a move by the time it is
+     * counted, so a third for the hold took back three moves where two were
+     * wanted. Holding still works: it is only the quick pair that no longer
+     * stands in for it. And both are quick, because they are reached between
+     * digits.
+     */
     bindTap(this.undoBtn, {
       onTap: () => (this.ctx.settings.undoNeedsLongClick ? this.nag('Undo') : this.doUndo()),
       onLong: () => this.doUndo(),
-      doubleTap: () => !this.ctx.settings.undoNeedsLongClick,
+      doubleTap: false,
+      quick: true,
     });
     bindTap(this.redoBtn, {
       onTap: () => (this.ctx.settings.undoNeedsLongClick ? this.nag('Redo') : this.doRedo()),
       onLong: () => this.doRedo(),
-      doubleTap: () => !this.ctx.settings.undoNeedsLongClick,
+      doubleTap: false,
+      quick: true,
     });
     this.undoPair.append(this.undoBtn, this.redoBtn);
 

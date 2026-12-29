@@ -1,7 +1,7 @@
 {
   "kit": "https://github.com/THRD-GH/dandoku-kit",
-  "version": "v7",
-  "commit": "57f62c6e2c517dc60dd57aea6cd66058a608b58d",
+  "version": "v8",
+  "commit": "6fe2b6d330f7a650c4c068d85f2770c084359784",
   "files": {
     "build/kit.ts": "255ec370b4232cb448bd26704e1a76678cb05276d99802730e6b912574fe7287",
     "build/page.ts": "803d3aff6e5bfe3d68f1de0fb6afa2cd93005aa43efe9822106209bacdfa5043",
@@ -19,7 +19,7 @@
     "web/page.ts": "d614fc182ea5f3b0222afda5b0009a12547877c7d24cee54fcd397382e3d4c36",
     "web/panels.ts": "9833002cd1ccd0ce1fd1bdfb51b3d9ea839cf8b1438752928d96ede9a7563f04",
     "web/stored.ts": "40b53df7150e555864dce207a8e5bdffa702706d62a181e3892b3d4a03febf7a",
-    "web/taps.ts": "79a463eadd2f4e8bf92f704fa7ccc60af9f68afcaf88ee838524a93d595c77f1",
+    "web/taps.ts": "6b39f7396f087e5601dea9c9a852365a9e0e453bea66fca151fdb0754aa348d7",
     "web/updates.css": "0355e13ef33415b3c19b11492f0730febbc515b57bed21f110dbdb3357b0acad",
     "web/updates.ts": "585ff1d97c1b06b17b573e11f46471763c648b3f3de9d8bb89cde03d4d191996",
     "web/wakelock.ts": "6fe4d40052e3925cc69ba181ac99e2cddec69ac61f539e91f854e7d6544b32a7"
