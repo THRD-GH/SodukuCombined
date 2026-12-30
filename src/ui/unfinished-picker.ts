@@ -1,9 +1,9 @@
-import { LEVEL_NAMES } from '../core/generator.ts';
-import { formatPuzzleId, variantLabel } from '../core/types.ts';
+import { formatPuzzleId } from '../core/types.ts';
 import { allSaves, discardGame, discardWords, reviseHistory } from '../game/storage.ts';
 import type { AppContext } from './app-context.ts';
 import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { binIcon } from './icons.ts';
+import { fitRows, kindOf } from './fit-rows.ts';
 import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 
 /** Pick up or discard any parked game without going through Stats. */
@@ -11,6 +11,8 @@ export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): vo
   openOverlay((close) => {
     const summary = el('p', { class: 'summary' });
     const rows = el('div', { class: 'unfinished-picker' });
+
+    const fit = fitRows(rows, summary);
 
     const draw = (): void => {
       const saves = allSaves();
@@ -27,7 +29,7 @@ export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): vo
           'button',
           { class: 'statrow open', 'aria-label': `Resume ${formatPuzzleId(id)}` },
           el('span', {}, formatPuzzleId(id)),
-          el('span', { class: 'when' }, `${LEVEL_NAMES[id.level]} · ${variantLabel(id.variants)}`),
+          el('span', { class: 'when what' }, kindOf(id)),
           /*
            * Two different clocks, and both are worth knowing: how long ago you
            * put it down, and how long you had spent on it when you did.
@@ -70,6 +72,7 @@ export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): vo
         });
         rows.append(el('div', { class: 'unfinished-row' }, resume, reset));
       }
+      fit();
     };
 
     const done = el('button', { class: 'btn wide' }, 'Close');
@@ -77,7 +80,7 @@ export function openUnfinishedPicker(ctx: AppContext, onChanged: () => void): vo
     draw();
     return el(
       'div',
-      { class: 'panel' },
+      { class: 'panel unfinished' },
       el('h2', {}, 'Unfinished games'),
       summary,
       rows,

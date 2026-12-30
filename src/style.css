@@ -2277,8 +2277,10 @@ body.has-bg .screen {
 
 .statrow.open {
   width: 100%;
-  /* One more column than the level rows: the hold badge on the end. */
-  grid-template-columns: 1fr auto auto auto auto;
+  /* One more column than the level rows: the hold badge on the end. The belt
+     is the one that gives way, which is how fit-rows.ts sees it is too long. */
+  grid-template-columns: 1fr minmax(0, auto) auto auto auto;
+  white-space: nowrap;
   background: var(--panel-2);
   border: 1px solid var(--line);
   color: var(--text);
@@ -2354,6 +2356,60 @@ body.has-bg .screen {
 
 .unfinished-picker .statrow.open {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+
+/*
+ * Where one of the games is too long for one line, all of them have two: which
+ * game and how it was left, and under that the belt and the kind of puzzle.
+ * Squeezed between the others, "Yellow belt · X · Jigsaw · Hyper Sudoku" came
+ * out up to nine lines deep on a small phone.
+ */
+.two-lines .statrow.open {
+  grid-template-columns: 1fr auto auto auto;
+  gap: 2px 8px;
+}
+
+.unfinished-picker.two-lines .statrow.open {
+  grid-template-columns: 1fr auto auto;
+}
+
+.two-lines .statrow.open > :not(.what) {
+  grid-row: 1;
+}
+
+.two-lines .statrow.open .what {
+  grid-area: 2 / 1 / auto / -1;
+  white-space: normal;
+}
+
+/* On a small phone the panel takes half of the edge it leaves elsewhere, and
+   the list half of the panel's, for the longest mixture to keep to its line. */
+@media (max-width: 399px) {
+  .panel.unfinished {
+    width: calc(100% + 16px);
+    margin-inline: -8px;
+  }
+
+  .panel.unfinished .unfinished-picker {
+    margin-inline: -7px;
+  }
+}
+
+/* On the smallest the first line is the tight one. The badge goes, because the
+   words above the list say what a tap does, and the rest closes up a little. */
+@media (max-width: 340px) {
+  .two-lines .statrow.open {
+    column-gap: 5px;
+    font-size: 12.5px;
+  }
+
+  .two-lines .statrow.open .when {
+    font-size: 11px;
+  }
+
+  .two-lines .statrow.open .hold {
+    display: none;
+  }
 }
 
 /*

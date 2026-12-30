@@ -16,6 +16,7 @@ import { clear, el, formatDate, formatTime, timeAgo } from '../kit/dom.ts';
 import { confirmDialog, toast } from '../kit/panels.ts';
 import { binIcon, caretIcon } from './icons.ts';
 import { bindTap } from '../kit/taps.ts';
+import { fitRows, kindOf } from './fit-rows.ts';
 import type { AppContext } from './app-context.ts';
 
 /**
@@ -56,6 +57,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
   const unfinishedTab = el('button', { class: 'btn wide' });
   const unfinishedSummary = el('p', { class: 'summary' });
   const unfinishedRows = el('div', {});
+  const fitUnfinished = fitRows(unfinishedRows, unfinishedSummary);
   const levelTabs = el('div', { class: 'tabs' });
   const summary = el('p', { class: 'summary' });
   const rows = el('div', {});
@@ -111,7 +113,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
         'button',
         { class: 'statrow open', 'aria-label': `Resume ${formatPuzzleId(id)}` },
         el('span', {}, formatPuzzleId(id)),
-        el('span', { class: 'when' }, `${LEVEL_NAMES[id.level]} · ${variantLabel(id.variants)}`),
+        el('span', { class: 'when what' }, kindOf(id)),
         el(
           'span',
           {
@@ -159,6 +161,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
 
       unfinishedRows.append(el('div', { class: 'unfinished-row' }, row, drop));
     }
+    fitUnfinished();
   };
 
   /** Throw away the game in progress. The puzzle keeps what it has earned. */
