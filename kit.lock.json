@@ -1,13 +1,13 @@
 {
   "kit": "https://github.com/THRD-GH/dandoku-kit",
-  "version": "v8",
-  "commit": "6fe2b6d330f7a650c4c068d85f2770c084359784",
+  "version": "v9",
+  "commit": "ac098e71bec07395628743796a90906d16f6080f",
   "files": {
     "build/kit.ts": "255ec370b4232cb448bd26704e1a76678cb05276d99802730e6b912574fe7287",
     "build/page.ts": "803d3aff6e5bfe3d68f1de0fb6afa2cd93005aa43efe9822106209bacdfa5043",
     "build/service-worker.ts": "aa031b37a9a37fc840a443c5cf03088d1bd95c592bebbc8e070f679a066acc6b",
     "build/stamp.ts": "6c1616c474874eed6c19b728a594a216667649477b58fcfc92608690b3efffca",
-    "web/back.ts": "90ca7144447bb1dc52fd216f1435b489410459a2cb91f43ed99217418a4679d5",
+    "web/back.ts": "8e5fe59f73f3c99966e3b5d7bf8f8efe1f9a9092528445b696a85b49a59876a9",
     "web/backgrounds.ts": "7bd148edd2085c220524262b1b7acc85f5ce092fc9ab4c6d57a139ffd015faef",
     "web/days.ts": "1ec5a28f8c03ed07d7da22d44d5a7972c49e695a2f89d0ccb2265d453ed65075",
     "web/dom.ts": "b5127a2aa9d83002a1bf6b5929df4f7219e10b455a80f1c1488e2ae02ab2cc52",
@@ -17,9 +17,9 @@
     "web/keys.ts": "73b01b4abd0f42d5021dc2ff1b0e140d2e86729a90fe30be285c3d087a0a6e02",
     "web/making.ts": "60963c9f3364ba3e68b7d68234e45070c4f43d4d212ffb8386b7c11f00a71f63",
     "web/page.ts": "d614fc182ea5f3b0222afda5b0009a12547877c7d24cee54fcd397382e3d4c36",
-    "web/panels.ts": "9833002cd1ccd0ce1fd1bdfb51b3d9ea839cf8b1438752928d96ede9a7563f04",
+    "web/panels.ts": "6d6d7019588a36dda207a9d380adca8ab8ec7ecf00e0c9f7b898c84da8237ded",
     "web/stored.ts": "40b53df7150e555864dce207a8e5bdffa702706d62a181e3892b3d4a03febf7a",
-    "web/taps.ts": "6b39f7396f087e5601dea9c9a852365a9e0e453bea66fca151fdb0754aa348d7",
+    "web/taps.ts": "c4978bd11191bb214c6ee6cbc2c8b0e5abef1c3c99bff750ac26a8efa3460b0d",
     "web/updates.css": "0355e13ef33415b3c19b11492f0730febbc515b57bed21f110dbdb3357b0acad",
     "web/updates.ts": "585ff1d97c1b06b17b573e11f46471763c648b3f3de9d8bb89cde03d4d191996",
     "web/wakelock.ts": "6fe4d40052e3925cc69ba181ac99e2cddec69ac61f539e91f854e7d6544b32a7"
