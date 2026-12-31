@@ -1,13 +1,14 @@
 import { LEVEL_NAMES, LEVEL_RANKS, LEVEL_WORDS } from '../core/generator.ts';
-import type { Level, Variants } from '../core/types.ts';
+import type { Level, PuzzleId, Variants } from '../core/types.ts';
 import { NO_VARIANTS, VARIANT_NAMES, formatPuzzleId, variantLabel } from '../core/types.ts';
 import { boardPreview } from './preview.ts';
 import { buildLevelDial } from './dial.ts';
-import { allSaves, levelStats, saveSettings, unplayedNumbers } from '../game/storage.ts';
+import { allSaves, levelStats, loadSaveFor, saveSettings, unplayedNumbers } from '../game/storage.ts';
 import { buildStamp, clear, el, formatTime } from '../kit/dom.ts';
-import { openOverlay, toast } from '../kit/panels.ts';
-import { helpIcon, settingsIcon, statsIcon } from './icons.ts';
-import { themeToggle } from './theme-toggle.ts';
+import { helpIcon, settingsIcon, statsIcon } from '../kit/icons.ts';
+import { numberPicker } from '../kit/number-picker.ts';
+import { openOverlay } from '../kit/panels.ts';
+import { themeToggle } from '../kit/theme.ts';
 import { bindTap } from '../kit/taps.ts';
 import { belt, pips } from './stars.ts';
 import type { AppContext } from './app-context.ts';
@@ -50,7 +51,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
       el(
         'div',
         { class: 'titlebar-actions' },
-        themeToggle(ctx),
+        themeToggle(() => ctx.settings, (theme) => ctx.setTheme(theme)),
         barButton('Stats', statsIcon(), () => ctx.goStats(ctx.settings.level)),
         barButton('How to play', helpIcon(), () => ctx.openHelp()),
         barButton('Settings', settingsIcon(), () => ctx.openSettings()),
@@ -277,116 +278,26 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   return screen;
 }
 
-/** Puzzle numbers per range tab. */
-const RANGE_SIZE = 100;
-
-/**
- * The list of puzzle numbers not yet played in this pool, in ranges so the
- * panel is not a wall of buttons, with a box for going straight to a number.
- */
+/** The puzzles of this pool that are not yet played, to choose one by its number. */
 export function openPicker(ctx: AppContext, variants: Variants, level: Level): void {
-  const size = ctx.poolSize;
-  const available = new Set(unplayedNumbers(ctx.history, variants, level, size));
-
+  const id = (number: number): PuzzleId => ({ variants, level, number });
   openOverlay((close) => {
-    const play = (n: number): void => {
-      close();
-      ctx.playPuzzle({ variants, level, number: n });
-    };
-
-    const ranges: { from: number; to: number; free: number }[] = [];
-    for (let from = 1; from <= size; from += RANGE_SIZE) {
-      const to = Math.min(from + RANGE_SIZE - 1, size);
-      let free = 0;
-      for (let n = from; n <= to; n++) if (available.has(n)) free++;
-      ranges.push({ from, to, free });
-    }
-    // Open on the first range that still has something to play.
-    let current = Math.max(0, ranges.findIndex((r) => r.free > 0));
-
-    const tabs = el('div', { class: 'picker-ranges' });
-    const grid = el('div', { class: 'picker' });
-    const summary = el('p', { class: 'summary' });
-
-    const draw = (): void => {
-      clear(tabs);
-      if (ranges.length > 1) {
-        for (const [i, range] of ranges.entries()) {
-          const tab = el(
-            'button',
-            { class: `btn ${i === current ? 'on' : ''}`.trim(), disabled: range.free === 0 },
-            `${range.from}–${range.to}`,
-          );
-          tab.addEventListener('click', () => {
-            current = i;
-            draw();
-          });
-          tabs.append(tab);
-        }
-      }
-
-      const range = ranges[current];
-      clear(grid);
-      let shown = 0;
-      for (let n = range.from; n <= range.to; n++) {
-        if (!available.has(n)) continue;
-        shown++;
-        const b = el('button', { class: 'btn' }, formatPuzzleId({ variants, level, number: n }));
-        b.addEventListener('click', () => play(n));
-        grid.append(b);
-      }
-      if (shown === 0) {
-        grid.append(
-          el('p', { class: 'summary' }, 'Nothing left here. Put some back in Stats, or try another range.'),
-        );
-      }
-
-      summary.textContent =
-        available.size === 0
-          ? 'Every puzzle here has been played. Put some back in Stats.'
-          : `${available.size} of ${size} available` +
-            (ranges.length > 1 ? ` · showing ${range.from}–${range.to}` : '');
-    };
-
-    // Straight to a number, for when you already know which one you want.
-    const jump = el('input', {
-      type: 'number',
-      min: 1,
-      max: size,
-      inputmode: 'numeric',
-      placeholder: 'no.',
-      'aria-label': 'Go to puzzle number',
-    });
-    const go = el('button', { class: 'btn' }, 'Go');
-    const goTo = (): void => {
-      const n = Number(jump.value);
-      if (!Number.isInteger(n) || n < 1 || n > size) {
-        toast(`Pick a number between 1 and ${size}`);
-        return;
-      }
-      if (!available.has(n)) {
-        toast(`${formatPuzzleId({ variants, level, number: n })} has been played. Put it back in Stats.`);
-        return;
-      }
-      play(n);
-    };
-    go.addEventListener('click', goTo);
-    jump.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') goTo();
-    });
-
     const cancel = el('button', { class: 'btn wide' }, 'Cancel');
     cancel.addEventListener('click', close);
-
-    draw();
     return el(
       'div',
       { class: 'panel' },
       el('h2', {}, `${variantLabel(variants)} · ${LEVEL_NAMES[level]} · ${LEVEL_RANKS[level]}`),
-      el('div', { class: 'picker-jump' }, el('label', {}, 'Go to'), jump, go),
-      tabs,
-      summary,
-      grid,
+      numberPicker({
+        size: ctx.poolSize,
+        free: unplayedNumbers(ctx.history, variants, level, ctx.poolSize),
+        underWay: (n) => loadSaveFor(id(n)) !== null,
+        name: (n) => formatPuzzleId(id(n)),
+        play: (n) => {
+          close();
+          ctx.playPuzzle(id(n));
+        },
+      }),
       el('div', { class: 'panel-footer' }, cancel),
     );
   });

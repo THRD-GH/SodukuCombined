@@ -1,5 +1,6 @@
 import { daysWith } from '../kit/days.ts';
 import { read, write } from '../kit/stored.ts';
+import type { ThemeSettings } from '../kit/theme.ts';
 import { CELLS } from '../core/grid.ts';
 import type { Level, Puzzle, PuzzleId, Variants } from '../core/types.ts';
 import { NO_VARIANTS, formatPuzzleId, parsePuzzleId } from '../core/types.ts';
@@ -30,11 +31,6 @@ export const { loadDays, rememberDay, streak, replaceDays, addDays } = daysWith(
  *  this just bounds the picker list so "unplayed puzzles" stays meaningful. */
 export const POOL_SIZE = 500;
 
-export type Theme = 'night' | 'day' | 'contrast';
-
-/** The themes the moon on the bar can swap day against. */
-export type DarkTheme = Exclude<Theme, 'day'>;
-
 /** A side of the board, or of the controls. */
 export type KeypadSide = 'left' | 'right';
 
@@ -45,24 +41,18 @@ export type KeypadSide = 'left' | 'right';
  */
 export type InputStyle = 'gesture' | 'classic';
 
-export interface Settings {
+/** The theme, with the dark one that the moon on the bar goes back to, is the kit's. */
+export interface Settings extends ThemeSettings {
   /** When on, a tapped digit is always a candidate — entries need a long-click. */
   allowSingleCandidates: boolean;
   /** Which of the two keypad schemes is in force. */
   inputStyle: InputStyle;
-  /** Which palette to draw. 'contrast' is the accessible high-contrast one. */
-  theme: Theme;
   /**
    * True once the theme was picked by hand in Settings. Without it a stored
    * theme is just whatever the default happened to be when settings were
    * first saved, and does not outrank a changed default.
    */
   themeChosen: boolean;
-  /**
-   * Which dark theme the moon on the bar goes back to, so a player who chose
-   * High contrast is given High contrast and not Night.
-   */
-  darkTheme: DarkTheme;
   /**
    * Which way round the numbers and the tools are where the two stand side by
    * side, which is under the board. Beside the board the numbers are above the
@@ -200,7 +190,7 @@ export const loadSettings = (): Settings => {
    * ends up claiming Night beside a player sitting in High contrast. Reading
    * the theme itself answers all three.
    */
-  const darkTheme: DarkTheme =
+  const darkTheme: Settings['darkTheme'] =
     theme !== 'day' ? theme : stored.darkTheme === 'contrast' ? 'contrast' : DEFAULT_SETTINGS.darkTheme;
   /*
    * One setting used to say both things, so nobody's keypad changes sides by
@@ -231,14 +221,6 @@ export const loadSettings = (): Settings => {
 export const saveSettings = (s: Settings): void => {
   write(KEY.settings, s);
 };
-
-/**
- * What the one-tap toggle does next: day from either dark theme, and back to
- * the dark one last in use. Here rather than in the button, because it is a
- * rule about the setting and sits beside the setting it reads.
- */
-export const nextTheme = (settings: Pick<Settings, 'theme' | 'darkTheme'>): Theme =>
-  settings.theme === 'day' ? settings.darkTheme : 'day';
 
 /** A value that can be read as a history record without throwing. */
 const isRecord = (value: unknown): value is PuzzleRecord =>
@@ -391,7 +373,15 @@ export const SAVES_KEPT = MAX_SAVES;
 
 export const clearSaveFor = (id: PuzzleId): void => localStorage.removeItem(saveKeyFor(id));
 
-/** Every parked game, newest first — used by Resume and the export. */
+/**
+ * Every parked game, newest first, across all pools.
+ *
+ * The saved games are the list, wherever it is shown. Reading it from the
+ * history instead meant two answers to one question: the history remembers a
+ * puzzle that was opened and left without a single entry, and forgets one
+ * whose pool has been reset, so the main page and Stats disagreed about what
+ * was lying around half done.
+ */
 export function allSaves(): SavedGame[] {
   return saveKeys()
     .map((key) => read<SavedGame | null>(key, null))
@@ -545,7 +535,7 @@ export function exportBackup(): Backup {
  * Restore a backup, replacing what is here. Validated before anything is
  * written, so a wrong file cannot leave storage half-overwritten.
  */
-export function importBackup(raw: unknown): { history: number; saves: number; dropped: number } {
+export function importBackup(raw: unknown): { history: number; saves: number; damaged: number } {
   const data = asBackup(raw);
   const saves = data.saves ?? [];
 
@@ -558,7 +548,7 @@ export function importBackup(raw: unknown): { history: number; saves: number; dr
   return {
     history: Object.keys(data.history as History).length,
     saves: saves.length,
-    dropped: data.dropped ?? 0,
+    damaged: data.damaged ?? 0,
   };
 }
 
@@ -585,34 +575,6 @@ export function clearPuzzleLink(): void {
   if (!url.searchParams.has('p') && !url.searchParams.has('v')) return;
   url.search = '';
   window.history.replaceState(null, '', url.toString());
-}
-
-export interface UnfinishedGame {
-  id: PuzzleId;
-  /** When it was last put down, which is what the list is read by. */
-  savedAt: number;
-  elapsedMs: number;
-  hints: number;
-  checks: number;
-}
-
-/**
- * Every parked game, newest first, across all pools.
- *
- * The saved games are the list, wherever it is shown. Reading it from the
- * history instead meant two answers to one question: the history remembers a
- * puzzle that was opened and left without a single entry, and forgets one
- * whose pool has been reset, so the main page and Stats disagreed about what
- * was lying around half done.
- */
-export function unfinishedGames(): UnfinishedGame[] {
-  return allSaves().map((game) => ({
-    id: game.id,
-    savedAt: game.savedAt ?? 0,
-    elapsedMs: game.elapsedMs,
-    hints: game.hints,
-    checks: game.checks,
-  }));
 }
 
 /**
@@ -730,7 +692,7 @@ export function cachePuzzle(id: PuzzleId, puzzle: Puzzle): void {
  * The checks `importBackup` has always made, in one place, so that a backup
  * arriving by either road has to be the same thing to be let in.
  */
-function asBackup(raw: unknown): Partial<Backup> & { dropped?: number } {
+function asBackup(raw: unknown): Partial<Backup> & { damaged?: number } {
   const data = raw as Partial<Backup> | null;
   if (!data || !isRecord(data.history)) {
     throw new Error('That backup is damaged.');
@@ -746,7 +708,7 @@ function asBackup(raw: unknown): Partial<Backup> & { dropped?: number } {
   const offered = Array.isArray(data.saves) ? data.saves : [];
   const saves = offered.filter(isWhole);
   // Whichever road a backup came by, only readable records go in.
-  return { ...data, history: onlyRecords(data.history), saves, dropped: offered.length - saves.length };
+  return { ...data, history: onlyRecords(data.history), saves, damaged: offered.length - saves.length };
 }
 
 /**

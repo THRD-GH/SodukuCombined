@@ -24,7 +24,8 @@ import { keepClear } from '../kit/keep-clear.ts';
 import { confirmDialog, openOverlay, toast } from '../kit/panels.ts';
 import { cellName, describeTechnique } from './explain.ts';
 import { hintText } from './hint-text.ts';
-import { clockIcon, pencilIcon, undoArrow } from './icons.ts';
+import { clockIcon } from '../kit/icons.ts';
+import { pencilIcon, redoArrow, undoArrow } from './icons.ts';
 import { digitKey } from '../kit/keys.ts';
 import { bindTap } from '../kit/taps.ts';
 import type { AppContext } from './app-context.ts';
@@ -255,7 +256,7 @@ export class PlayScreen {
     });
 
     this.undoBtn.append(undoArrow());
-    this.redoBtn.append(undoArrow(true));
+    this.redoBtn.append(redoArrow());
     /*
      * Both taps of a double tap have already undone a move by the time it is
      * counted, so a third for the hold took back three moves where two were

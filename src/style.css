@@ -2238,7 +2238,7 @@ body.has-bg .screen {
   background: rgba(120, 210, 140, 0.16);
 }
 
-/* Unfinished games: the row picks the game up, the ✕ resets it. */
+/* Unfinished games: the row picks the game up, the bin throws it away. */
 .unfinished-row {
   display: flex;
   gap: 5px;
@@ -2277,9 +2277,9 @@ body.has-bg .screen {
 
 .statrow.open {
   width: 100%;
-  /* One more column than the level rows: the hold badge on the end. The belt
-     is the one that gives way, which is how fit-rows.ts sees it is too long. */
-  grid-template-columns: 1fr minmax(0, auto) auto auto auto;
+  /* The belt is the one that gives way, which is how fit-rows.ts sees it is
+     too long. */
+  grid-template-columns: 1fr minmax(0, auto) auto auto;
   white-space: nowrap;
   background: var(--panel-2);
   border: 1px solid var(--line);
@@ -2287,17 +2287,6 @@ body.has-bg .screen {
   text-align: left;
   margin-bottom: 5px;
   font-size: 13px;
-}
-
-/* Says what the row does, on the row itself. */
-.statrow .hold {
-  color: var(--dim);
-  font-size: 9.5px;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 1px 4px;
 }
 
 /* Heading over the second half of the Stats screen. */
@@ -2348,13 +2337,19 @@ body.has-bg .screen {
   margin: 0 0 8px;
 }
 
-.unfinished-picker {
+/* As far from the line above it as everything else on Stats. */
+.screen .unfinished-picker {
+  margin-top: 16px;
+}
+
+/* In its panel it scrolls by itself, so that the button underneath stays. */
+.panel .unfinished-picker {
   max-height: min(52dvh, 420px);
   overflow-y: auto;
   padding-right: 2px;
 }
 
-.unfinished-picker .statrow.open {
+.panel .statrow.open {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 
@@ -2365,12 +2360,8 @@ body.has-bg .screen {
  * out up to nine lines deep on a small phone.
  */
 .two-lines .statrow.open {
-  grid-template-columns: 1fr auto auto auto;
-  gap: 2px 8px;
-}
-
-.unfinished-picker.two-lines .statrow.open {
   grid-template-columns: 1fr auto auto;
+  gap: 2px 8px;
 }
 
 .two-lines .statrow.open > :not(.what) {
@@ -2395,8 +2386,7 @@ body.has-bg .screen {
   }
 }
 
-/* On the smallest the first line is the tight one. The badge goes, because the
-   words above the list say what a tap does, and the rest closes up a little. */
+/* On the smallest the first line is the tight one, and closes up a little. */
 @media (max-width: 340px) {
   .two-lines .statrow.open {
     column-gap: 5px;
@@ -2405,10 +2395,6 @@ body.has-bg .screen {
 
   .two-lines .statrow.open .when {
     font-size: 11px;
-  }
-
-  .two-lines .statrow.open .hold {
-    display: none;
   }
 }
 

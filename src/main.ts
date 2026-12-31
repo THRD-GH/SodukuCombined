@@ -24,12 +24,12 @@ import {
   storedMark,
   unplayedNumbers,
 } from './game/storage.ts';
-import type { History, SavedGame, Settings, Theme } from './game/storage.ts';
+import type { History, SavedGame, Settings } from './game/storage.ts';
 import { clear, el, many } from './kit/dom.ts';
 import { showTheme, start } from './kit/page.ts';
 import { askToKeep, whenNotStored } from './kit/stored.ts';
+import { type Theme, paintThemeToggles } from './kit/theme.ts';
 import { buildMenu } from './ui/menu.ts';
-import { paintThemeToggles } from './ui/theme-toggle.ts';
 import { openHelp } from './ui/help.ts';
 import { openOverlay, overlaysOpen, toast } from './kit/panels.ts';
 import { backWith } from './kit/back.ts';

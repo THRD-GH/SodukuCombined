@@ -423,7 +423,7 @@ ok('and so does a puzzle solved elsewhere', storedMark() !== played);
     ],
   });
   ok('the two whole games come in', brought.saves === 2);
-  ok('and the three that cannot be opened are counted', brought.dropped === 3);
+  ok('and the three that cannot be opened are counted', brought.damaged === 3);
   ok('the puzzle of one of them is nowhere', loadSaveFor({ ...id, number: 22 }) === null);
   ok('and the one with no solution either', loadSaveFor({ ...id, number: 24 }) === null);
   ok('while a whole one is there', loadSaveFor({ ...id, number: 25 }) !== null);
