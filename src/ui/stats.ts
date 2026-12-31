@@ -14,7 +14,9 @@ import { clear, el, formatDate, formatTime } from '../kit/dom.ts';
 import { confirmDialog, toast } from '../kit/panels.ts';
 import { foldIcon } from '../kit/icons.ts';
 import { bindTap } from '../kit/taps.ts';
-import { forget, parkedGames } from './unfinished-picker.ts';
+import { throwAllAway } from '../kit/unfinished.ts';
+import { word } from '../kit/words.ts';
+import { parkedGames, parkedList } from './unfinished-picker.ts';
 import type { AppContext } from './app-context.ts';
 
 /**
@@ -80,8 +82,8 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
         t.best === null ? 'best' : `best · ${t.best.id}`,
       ),
       tile(String(t.streak), 'day streak'),
-      tile(String(t.hints), t.hints === 1 ? 'hint' : 'hints'),
-      tile(String(t.checks), t.checks === 1 ? 'check' : 'checks'),
+      tile(String(t.hints), word(t.hints, 'hint')),
+      tile(String(t.checks), word(t.checks, 'check')),
     );
 
     // Where the solving has actually happened, at a glance.
@@ -89,9 +91,9 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     totals.append(el('p', { class: 'spread' }, spread));
   };
 
-  /** Made anew when they are all reset. When one is thrown away the list sees to itself. */
-  const drawUnfinished = (): void =>
-    unfinished.replaceChildren(parkedGames(ctx, ({ hints, checks }) => ({ done: `${hints}h ${checks}c` }), draw));
+  const parked = parkedGames(ctx, ({ hints, checks }) => ({ done: `${hints}h ${checks}c` }));
+  /** Made anew when all of them have gone. When one is thrown away the list sees to itself. */
+  const drawUnfinished = (): void => unfinished.replaceChildren(parkedList(parked, draw));
 
   const draw = (): void => {
     drawTotals();
@@ -102,7 +104,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     unfinishedTab.replaceChildren(caret, `Unfinished games (${unfinishedCount})`);
     unfinishedTab.classList.toggle('primary', showUnfinished);
     unfinished.hidden = !showUnfinished;
-    resetAll.hidden = !showUnfinished || unfinishedCount === 0;
+    throwAll.hidden = !showUnfinished || unfinishedCount === 0;
 
     clear(levelTabs);
     for (const l of LEVELS) {
@@ -207,23 +209,9 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     ),
   );
 
-  const resetAll = el('button', { class: 'btn wide' }, 'Reset all unfinished');
-  resetAll.addEventListener('click', () => {
-    const games = allSaves();
-    if (games.length === 0) {
-      toast('Nothing to reset');
-      return;
-    }
-    confirmDialog(
-      `Throw away all ${games.length} unfinished games? Their progress goes. Best times stay, and the puzzles you had not solved go back into their pools.`,
-      () => {
-        for (const { id } of games) forget(ctx, id);
-        drawUnfinished();
-        draw();
-        toast(`${games.length} games reset`);
-      },
-      'Reset all',
-    );
+  const throwAll = throwAllAway(parked, () => {
+    drawUnfinished();
+    draw();
   });
 
   const done = el(
@@ -245,7 +233,7 @@ export function buildStats(ctx: AppContext, initial: Level, from: PuzzleId | nul
     totals,
     unfinishedTab,
     unfinished,
-    resetAll,
+    throwAll,
     el('p', { class: 'section-label' }, `${variantLabel(variants)} · by level`),
     levelTabs,
     summary,

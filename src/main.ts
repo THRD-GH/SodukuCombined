@@ -25,7 +25,7 @@ import {
   unplayedNumbers,
 } from './game/storage.ts';
 import type { History, SavedGame, Settings } from './game/storage.ts';
-import { clear, el, many } from './kit/dom.ts';
+import { clear, el } from './kit/dom.ts';
 import { showTheme, start } from './kit/page.ts';
 import { askToKeep, whenNotStored } from './kit/stored.ts';
 import { type Theme, paintThemeToggles } from './kit/theme.ts';
@@ -34,6 +34,7 @@ import { openHelp } from './ui/help.ts';
 import { openOverlay, overlaysOpen, toast } from './kit/panels.ts';
 import { backWith } from './kit/back.ts';
 import { screenChanged } from './kit/taps.ts';
+import { many } from './kit/words.ts';
 import { PlayScreen } from './ui/play.ts';
 import { openSettings } from './ui/settings.ts';
 import { buildStats } from './ui/stats.ts';

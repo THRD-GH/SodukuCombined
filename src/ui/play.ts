@@ -28,6 +28,8 @@ import { clockIcon } from '../kit/icons.ts';
 import { pencilIcon, redoArrow, undoArrow } from './icons.ts';
 import { digitKey } from '../kit/keys.ts';
 import { bindTap } from '../kit/taps.ts';
+import { sayRemoved } from '../kit/unfinished.ts';
+import { list, many } from '../kit/words.ts';
 import type { AppContext } from './app-context.ts';
 import { openActionMenu } from './action-menu.ts';
 
@@ -419,7 +421,7 @@ export class PlayScreen {
       return;
     }
     const tidied = this.game.forceDigit(this.game.selected, digit, this.ctx.settings);
-    if (tidied > 0) toast(`Removed ${digit} from ${tidied} cell${tidied === 1 ? '' : 's'}`);
+    if (tidied > 0) toast(`Removed ${digit} from ${many(tidied, 'cell')}`);
     this.afterMove();
   }
 
@@ -472,7 +474,7 @@ export class PlayScreen {
     }
     // Knowing a digit is wrong is only half of it — everything built on top of
     // it is suspect too, and undoing by hand means guessing how far back to go.
-    this.offerRewind(`${wrong} wrong ${wrong === 1 ? 'entry' : 'entries'}`);
+    this.offerRewind(many(wrong, 'wrong entry', 'wrong entries'));
   }
 
   /** Offer to wind the board back to before the first wrong entry. */
@@ -510,11 +512,7 @@ export class PlayScreen {
     this.recentTaps.length = 0;
     this.render();
     this.scheduleSave();
-    toast(
-      steps === 0
-        ? 'Nothing wrong to wind back'
-        : `Wound back ${steps} move${steps === 1 ? '' : 's'}`,
-    );
+    toast(steps === 0 ? 'Nothing wrong to wind back' : `Wound back ${many(steps, 'move')}`);
   }
 
   /**
@@ -534,7 +532,7 @@ export class PlayScreen {
       toast(
         wrong === 1
           ? 'One entry is wrong. Check shows which one.'
-          : `${wrong} entries are wrong. Check shows which ones.`,
+          : `${many(wrong, 'entry is', 'entries are')} wrong. Check shows which ones.`,
       );
       return;
     }
@@ -589,7 +587,7 @@ export class PlayScreen {
         el(
           'p',
           { class: 'summary' },
-          `Highlighted: ${focus.map(cellName).join(', ')}${extra > 0 ? ` and ${extra} more` : ''}`,
+          `Highlighted: ${list([...focus.map(cellName), ...(extra > 0 ? [`${extra} more`] : [])])}`,
         ),
         el('div', { class: 'panel-footer two' }, dismiss, fill),
       );
@@ -647,7 +645,7 @@ export class PlayScreen {
       toast('The grid contradicts itself, so an entry must be wrong. Try Check.');
       return;
     }
-    toast(filled > 0 ? `Pencilled ${filled} cells` : 'Candidates already up to date');
+    toast(filled > 0 ? `Pencilled ${many(filled, 'cell')}` : 'Candidates already up to date');
     this.render();
     this.scheduleSave();
   }
@@ -752,8 +750,7 @@ export class PlayScreen {
           'p',
           { class: 'summary' },
           `${LEVEL_NAMES[this.game.puzzle.difficulty as Level]} · ` +
-            `${this.game.hints} hint${this.game.hints === 1 ? '' : 's'}, ` +
-            `${this.game.checks} check${this.game.checks === 1 ? '' : 's'}`,
+            `${many(this.game.hints, 'hint')}, ${many(this.game.checks, 'check')}`,
         ),
         this.techniqueReport(),
         el('div', { class: 'actions' }, menu, again),
@@ -809,8 +806,8 @@ export class PlayScreen {
     return el(
       'p',
       { class: 'summary techniques' },
-      `Hardest step: ${names.join(' and ')}, needed ${steps} time${steps === 1 ? '' : 's'}, ` +
-        `out of ${trace.reduce((n, t) => n + t.count, 0)} deductions in all.`,
+      `Hardest step: ${list(names)}, needed ${many(steps, 'time')}, ` +
+        `out of ${many(trace.reduce((n, t) => n + t.count, 0), 'deduction')} in all.`,
     );
   }
 
@@ -901,14 +898,7 @@ export class PlayScreen {
       this.seenAt = written.at;
       this.changed = false;
     }
-    const dropped = written.dropped;
-    if (dropped.length > 0) {
-      toast(
-        `Only ${SAVES_KEPT} unfinished games are kept. The oldest, ${dropped.join(' and ')}, was removed.`,
-        // A game of theirs is gone: long enough to read which one.
-        6000,
-      );
-    }
+    sayRemoved(written.dropped, SAVES_KEPT);
   }
 
   /**

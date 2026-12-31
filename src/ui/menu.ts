@@ -10,6 +10,7 @@ import { numberPicker } from '../kit/number-picker.ts';
 import { openOverlay } from '../kit/panels.ts';
 import { themeToggle } from '../kit/theme.ts';
 import { bindTap } from '../kit/taps.ts';
+import { resumeWords } from '../kit/unfinished.ts';
 import { belt, pips } from './stars.ts';
 import type { AppContext } from './app-context.ts';
 import { LEVEL_LEADS, openLevelInfo } from './level-info.ts';
@@ -261,10 +262,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
       // board behind it say it plainly enough without the number.
       finishedBtn.setAttribute('aria-label', `Finished board ${formatPuzzleId(kept.id)}`);
     }
-    resumeBtn.textContent =
-      saves.length === 1
-        ? `Resume ${formatPuzzleId(saves[0].id)}`
-        : `${saves.length} unfinished games`;
+    resumeBtn.textContent = resumeWords(saves.map(({ id }) => formatPuzzleId(id)));
   };
   resumeBtn.addEventListener('click', () => {
     const saves = allSaves();
