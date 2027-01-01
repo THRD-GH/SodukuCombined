@@ -2,6 +2,7 @@ import * as backgrounds from '../game/backgrounds.ts';
 import { exportBackup, importBackup, saveSettings } from '../game/storage.ts';
 import type { InputStyle, KeypadSide, Settings } from '../game/storage.ts';
 import { el } from '../kit/dom.ts';
+import { holdRow } from '../kit/holds.ts';
 import { openOverlay } from '../kit/panels.ts';
 import { backgroundRow, buttons, choice, dataRow, sections, settingRow, switchRow, updateRow } from '../kit/settings.ts';
 import { THEMES } from '../kit/theme.ts';
@@ -48,10 +49,6 @@ export function openSettings(ctx: AppContext): void {
   const toggle = (key: BooleanSetting, title: string, detail: string): HTMLElement =>
     switchRow(title, detail, () => settings[key], () => flip(key));
 
-  /** One question, a button for each answer, any number of them on at once. */
-  const group = (title: string, detail: string | null, answers: [BooleanSetting, string][]): HTMLElement =>
-    settingRow(title, detail, buttons(answers.map(([key, label]) => ({ label, on: () => settings[key], press: () => flip(key) }))));
-
   const side = (key: 'landscapeSide' | 'keypadSide', title: string, detail: string, sides: typeof BOARD_SIDES): HTMLElement =>
     settingRow(
       title,
@@ -79,11 +76,15 @@ export function openSettings(ctx: AppContext): void {
         toggle('allowSingleCandidates', 'Allow single candidates', 'A single digit you tap in stays a pencil mark.'),
         toggle('autoRemoveCandidates', 'Tidy candidates', 'Holding a digit in as the answer removes it from the cells it rules out.'),
         toggle('instantCheck', 'Flag mistakes as you go', 'Marks a wrong entry at once, without pressing Check.'),
-        group('Needs a hold', 'So a stray tap does nothing.', [
-          ['clearNeedsLongClick', 'Clear'],
-          ['hintNeedsLongClick', 'Hint'],
-          ['undoNeedsLongClick', 'Undo'],
-        ]),
+        holdRow(
+          settings,
+          [
+            ['clearNeedsLongClick', 'Clear'],
+            ['hintNeedsLongClick', 'Hint'],
+            ['undoNeedsLongClick', 'Undo'],
+          ],
+          () => saveSettings(settings),
+        ),
         dataRow({
           app: 'sudoku-variants',
           name: 'Sudoku Variants',
@@ -112,10 +113,10 @@ export function openSettings(ctx: AppContext): void {
          */
         side('landscapeSide', 'Keypad side in landscape', 'When the keypad is beside the board.', BOARD_SIDES),
         side('keypadSide', 'Keypad orientation', 'When the keypad is under the board.', NUMBER_SIDES),
-        group('Highlight', null, [
-          ['highlightPeers', 'What the cell sees'],
-          ['highlightSameDigit', 'Same digit'],
-        ]),
+        settingRow('Highlight', null, buttons([
+          { label: 'What the cell sees', on: () => settings.highlightPeers, press: () => flip('highlightPeers') },
+          { label: 'Same digit', on: () => settings.highlightSameDigit, press: () => flip('highlightSameDigit') },
+        ])),
         toggle('showTimer', 'Show the timer', 'The clock keeps running either way.'),
         toggle('keepAwake', 'Keep the screen awake', 'While a puzzle is open.'),
       ],

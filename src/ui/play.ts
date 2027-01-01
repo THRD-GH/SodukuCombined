@@ -26,6 +26,7 @@ import { cellName, describeTechnique } from './explain.ts';
 import { hintText } from './hint-text.ts';
 import { clockIcon } from '../kit/icons.ts';
 import { pencilIcon, redoArrow, undoArrow } from './icons.ts';
+import { holdKey, holdLetter, type HoldKey } from '../kit/holds.ts';
 import { digitKey } from '../kit/keys.ts';
 import { bindTap } from '../kit/taps.ts';
 import { sayRemoved } from '../kit/unfinished.ts';
@@ -44,8 +45,8 @@ export class PlayScreen {
   private idLabel = el('span', { class: 'id' });
   private candidateLine = el('span', { class: 'candidates' });
   private timerBox = el('div', { class: 'timer' }, '00:00');
-  private undoBtn = el('button', { class: 'btn icon', 'aria-label': 'Undo', title: 'Undo' });
-  private redoBtn = el('button', { class: 'btn icon', 'aria-label': 'Redo', title: 'Redo' });
+  private undoBtn = el('button', { class: 'btn icon', 'aria-label': 'Undo' });
+  private redoBtn = el('button', { class: 'btn icon', 'aria-label': 'Redo' });
   private keys = new Map<number, HTMLButtonElement>();
   /** Undo and redo share a cell; built here so the controls can place them. */
   private undoPair = el('div', { class: 'undo-pair' });
@@ -63,6 +64,9 @@ export class PlayScreen {
     pencilIcon(15),
     el('span', {}, 'NOTES'),
   );
+
+  /** The button, and H on the keyboard. */
+  private hint: HoldKey = { name: 'Hint', needsHold: () => this.ctx.settings.hintNeedsLongClick, act: () => this.doHint() };
 
   private ticker: number | undefined;
   private lastTick = 0;
@@ -213,16 +217,17 @@ export class PlayScreen {
          * window the page has to scroll and that is where a finger pulls it.
          */
         quick: true,
+        light: true,
       },
       keyIndex,
     );
 
-    // CLEAR sits in the bottom row, so it carries its own gestures.
-    bindTap(clearKey, {
-      onTap: () => this.tapClear(),
-      onLong: () => this.doClear(),
-      onDouble: () => this.doClear(),
+    holdKey(clearKey, {
+      name: 'Clear',
+      needsHold: () => this.ctx.settings.clearNeedsLongClick,
+      act: () => this.doClear(),
       quick: true,
+      twice: true,
     });
 
     // A finger that slides as it lifts makes no click, so NOTES listens for a
@@ -245,39 +250,14 @@ export class PlayScreen {
     check.addEventListener('click', () => this.doCheck());
 
     const hint = el('button', { class: 'btn aid' }, 'Hint');
-    // These can be set to long-click only, to stop stray taps spoiling a run.
-    bindTap(hint, {
-      onTap: () => (this.ctx.settings.hintNeedsLongClick ? this.nag('Hint') : this.doHint()),
-      onLong: () => this.doHint(),
-      /*
-       * A hold means a hold, and two quick taps are two taps. While the hold
-       * was only asked for when the setting is off, two hurried taps took two
-       * hints and then a third for the hold they looked like.
-       */
-      doubleTap: false,
-    });
+    holdKey(hint, this.hint);
 
     this.undoBtn.append(undoArrow());
     this.redoBtn.append(redoArrow());
-    /*
-     * Both taps of a double tap have already undone a move by the time it is
-     * counted, so a third for the hold took back three moves where two were
-     * wanted. Holding still works: it is only the quick pair that no longer
-     * stands in for it. And both are quick, because they are reached between
-     * digits.
-     */
-    bindTap(this.undoBtn, {
-      onTap: () => (this.ctx.settings.undoNeedsLongClick ? this.nag('Undo') : this.doUndo()),
-      onLong: () => this.doUndo(),
-      doubleTap: false,
-      quick: true,
-    });
-    bindTap(this.redoBtn, {
-      onTap: () => (this.ctx.settings.undoNeedsLongClick ? this.nag('Redo') : this.doRedo()),
-      onLong: () => this.doRedo(),
-      doubleTap: false,
-      quick: true,
-    });
+    // Quick, because they are reached between digits.
+    const needsHold = (): boolean => this.ctx.settings.undoNeedsLongClick;
+    holdKey(this.undoBtn, { name: 'Undo', needsHold, act: () => this.doUndo(), quick: true });
+    holdKey(this.redoBtn, { name: 'Redo', needsHold, act: () => this.doRedo(), quick: true });
     this.undoPair.append(this.undoBtn, this.redoBtn);
 
     /*
@@ -311,10 +291,6 @@ export class PlayScreen {
   }
 
   // ------------------------------------------------------------------ input
-
-  private nag(what: string): void {
-    toast(`Hold ${what} to use it.`);
-  }
 
   /** Long-press on the board: select the cell and empty it. */
   private longClearCell(index: number): void {
@@ -423,14 +399,6 @@ export class PlayScreen {
     const tidied = this.game.forceDigit(this.game.selected, digit, this.ctx.settings);
     if (tidied > 0) toast(`Removed ${digit} from ${many(tidied, 'cell')}`);
     this.afterMove();
-  }
-
-  private tapClear(): void {
-    if (this.ctx.settings.clearNeedsLongClick) {
-      toast('Hold CLEAR, or double-tap it, to empty a cell');
-      return;
-    }
-    this.doClear();
   }
 
   private doClear(): void {
@@ -1166,11 +1134,7 @@ export class PlayScreen {
         this.doRedo();
         return;
       case 'h':
-        if (e.repeat) return;
-        // The guard the Hint button has, on the key as well: with the hold
-        // setting on, the plain key says how to ask rather than asking.
-        if (this.ctx.settings.hintNeedsLongClick && !e.shiftKey) toast('Hint needs Shift+H.');
-        else this.doHint();
+        holdLetter(e, this.hint);
         return;
       case 'c':
         if (e.repeat) return;

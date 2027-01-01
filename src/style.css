@@ -1254,6 +1254,18 @@ body.has-bg .screen {
   color: var(--k-session-text);
 }
 
+/* A hold under way. The gold lies over the key's own colour, which keeps the words
+   clear of a background picture, and it goes out as the hold goes off. */
+.key.holding,
+.btn.holding {
+  background-image: linear-gradient(var(--sel), var(--sel));
+}
+
+/* The blue of Hint is too pale on the gold: 3.5 by day and 4.1 at night. */
+.btn.aid.holding {
+  color: var(--text);
+}
+
 /* A digit placed nine times. Faded on purpose, and measured as such: 2.0 by
    day, which is deliberate and is how the other games show a spent key. A
    control that is done with is not reading matter. */
