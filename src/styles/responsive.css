@@ -499,6 +499,31 @@
   }
 }
 
+/*
+ * With the height for it, the foot of the page is under Resume, across both
+ * columns. It is not there on most phones on their side, nor from 560px, where
+ * the hero comes back, up to 595px.
+ */
+@media (min-height: 400px) and (max-height: 560px) and (min-aspect-ratio: 11 / 10),
+  (min-height: 595px) and (max-height: 712.98px) and (min-aspect-ratio: 11 / 10) {
+  .screen.menu > .picker-row {
+    grid-row: auto;
+  }
+
+  .screen.menu > .main-footer {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+}
+
+/* With a game and a picture behind the page there are 2px too few at 561, and
+   6 at 595. */
+@media (min-height: 560.02px) and (max-height: 609.98px) and (min-aspect-ratio: 11 / 10) {
+  .main-footer {
+    margin-top: -8px;
+  }
+}
+
 /* The lowest phones on their side have 320px, and the gaps make up for it. */
 @media (max-height: 344.98px) and (min-aspect-ratio: 11 / 10) {
   .screen.menu {
