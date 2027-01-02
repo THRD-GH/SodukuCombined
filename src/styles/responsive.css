@@ -1,5 +1,4 @@
 @media (max-width: 380px) {
-  .btn { font-size: 13.5px; }
   .key { font-size: 18px; padding: 9px 4px; }
   /* Tight bar: the puzzle code stays, the variant name goes. */
   .titlebar .candidates { display: none; }
@@ -238,13 +237,20 @@
   }
 
   .key,
-  .btn {
+  .key.clear {
     padding: 2px 4px;
+  }
+
+  .key {
     font-size: 17px;
   }
 
-  .key.clear {
-    padding: 2px 4px;
+  /* In the kit's layer, so that the buttons in its tabs and lists keep their own. */
+  @layer kit {
+    .btn {
+      padding: 2px 4px;
+      font-size: 17px;
+    }
   }
 
   .controls .actions .btn {

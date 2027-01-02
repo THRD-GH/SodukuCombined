@@ -316,10 +316,6 @@
   stroke-width: 0.07;
 }
 
-:root[data-theme='contrast'] .btn {
-  border-width: 2px;
-}
-
 /* Shape cues, so none of these states rely on colour alone. */
 :root[data-theme='contrast'] .cell.error .big {
   text-decoration: line-through;
@@ -328,15 +324,6 @@
 
 :root[data-theme='contrast'] .cell.single {
   box-shadow: inset 0 0 0 2px var(--single);
-}
-
-* {
-  box-sizing: border-box;
-}
-
-/* The hidden attribute must win over any display the class sets. */
-[hidden] {
-  display: none !important;
 }
 
 html,
@@ -507,28 +494,6 @@ textarea {
   margin-left: auto;
   display: flex;
   gap: 6px;
-}
-
-.icon-button {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  color: var(--text);
-  cursor: pointer;
-  flex: 0 0 auto;
-}
-
-/* Drawn rather than typed, for the same reason the keypad's are: as characters
-   the cog and the moon came out as coloured emoji on some phones. */
-.icon-button svg {
-  width: 19px;
-  height: 19px;
-  display: block;
 }
 
 /*
@@ -858,7 +823,6 @@ textarea {
   place-items: center;
 }
 
-
 /* Cells a hint is pointing at. Loud on purpose and short-lived. */
 .cell.spotlit {
   background: var(--spotlit);
@@ -963,72 +927,6 @@ body.has-bg .screen {
     padding: 10px;
     gap: 10px;
   }
-}
-
-.bg-dim {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-
-.bg-dim input[type='range'] {
-  flex: 1 1 auto;
-  min-width: 0;
-  accent-color: var(--coral);
-  height: 22px;
-}
-
-.bg-dim output {
-  min-width: 3.2em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-
-.bg-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.bg-thumb {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  padding: 0;
-  border: 2px solid var(--line);
-  border-radius: 2px;
-  background: var(--bg) center / cover no-repeat;
-  cursor: pointer;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text);
-}
-
-.bg-thumb span {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 2px 4px;
-  background: rgb(var(--panel-rgb) / 0.85);
-  text-align: center;
-}
-
-.bg-thumb.on {
-  border-color: var(--coral);
-  box-shadow: 3px 3px 0 var(--coral);
 }
 
 /* ---------- keypad and controls ---------- */
@@ -1170,16 +1068,6 @@ body.has-bg .screen {
   min-width: 0;
 }
 
-.btn.icon {
-  display: grid;
-  place-items: center;
-  padding: 0;
-}
-
-.btn.icon svg {
-  display: block;
-}
-
 .pause-btn {
   background: var(--panel-2);
   border: 1px solid var(--line);
@@ -1204,8 +1092,7 @@ body.has-bg .screen {
   background: var(--accent-dim);
 }
 
-.key,
-.btn {
+.key {
   background: var(--panel-2);
   color: var(--text);
   border: 1px solid var(--line);
@@ -1221,8 +1108,7 @@ body.has-bg .screen {
   position: relative;
 }
 
-.key:active,
-.btn:active {
+.key:active {
   background: var(--accent-dim);
 }
 
@@ -1252,18 +1138,6 @@ body.has-bg .screen {
   background: var(--k-session);
   border-color: var(--k-session-line);
   color: var(--k-session-text);
-}
-
-/* A hold under way. The gold lies over the key's own colour, which keeps the words
-   clear of a background picture, and it goes out as the hold goes off. */
-.key.holding,
-.btn.holding {
-  background-image: linear-gradient(var(--sel), var(--sel));
-}
-
-/* The blue of Hint is too pale on the gold: 3.5 by day and 4.1 at night. */
-.btn.aid.holding {
-  color: var(--text);
 }
 
 /* A digit placed nine times. Faded on purpose, and measured as such: 2.0 by
@@ -1328,37 +1202,6 @@ body.has-bg .screen {
   color: var(--text);
   font-size: 17px;
   font-weight: 700;
-}
-
-.actions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-}
-
-.btn {
-  font-size: 15px;
-  padding: 11px 4px;
-}
-
-.btn[disabled] {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.btn.wide {
-  grid-column: span 3;
-}
-
-.btn.primary {
-  background: var(--primary-bg);
-  border-color: var(--primary-bg);
-  color: var(--primary-text);
-}
-
-.btn.primary:active {
-  background: var(--primary-bg);
-  opacity: 0.85;
 }
 
 /* ---------- menu / level select ---------- */
@@ -1920,30 +1763,7 @@ body.has-bg .screen {
 
 /* ---------- overlays ---------- */
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.72);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  z-index: 50;
-}
-
-/*
- * No scrim. The panel has its own surface and a shadow, so it reads perfectly
- * well without dimming what is behind it — and behind the win panel is the
- * finished board, which is the point of finishing. The backdrop still fills the
- * screen and still takes the taps, so dismissing and the guard below are
- * unaffected.
- */
-.overlay.undimmed {
-  background: transparent;
-}
-
-.level-info-panel { max-width: 390px; }
 .level-info-stars { display: flex; gap: 2px; color: var(--accent); }
-.level-info-panel h2 { margin-top: 5px; }
 .level-info-lead { margin: 0 0 10px; color: var(--text); font-weight: 650; }
 .level-techniques { margin: 0 0 13px; padding-left: 20px; color: var(--text); }
 .level-techniques li { margin: 6px 0; }
@@ -1955,62 +1775,6 @@ body.has-bg .screen {
 
 .footer-buttons.three {
   grid-template-columns: repeat(3, 1fr);
-}
-
-.panel {
-  background: var(--panel);
-  border: 2px solid var(--line-strong);
-  border-radius: 2px;
-  padding: 14px;
-  width: 100%;
-  max-width: 480px;
-  max-height: 86vh;
-  overflow: auto;
-  /* As high as the bar at the foot, which stays put while the rest scrolls.
-     Without it the browser brought a field the keyboard had covered just far
-     enough to sit behind that bar, so the row being typed into was hidden. */
-  scroll-padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-  box-shadow: 8px 8px 0 var(--shadow);
-}
-
-.panel h2 {
-  margin: 0 0 10px;
-  font-size: 21px;
-  letter-spacing: -0.03em;
-  color: var(--text);
-}
-
-/* Stays put while the panel body scrolls, so the way out is always on screen. */
-.panel-footer {
-  position: sticky;
-  bottom: -14px;
-  margin: 10px -14px -14px;
-  padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
-  background: var(--panel);
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 6px;
-}
-
-.panel-footer.two {
-  grid-template-columns: 1fr 1fr;
-}
-
-.panel-footer.three {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.panel h3 {
-  margin: 14px 0 6px;
-  font-size: 14px;
-  color: var(--accent);
-}
-
-.panel p,
-.panel li {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text);
 }
 
 .paused {
@@ -2050,196 +1814,17 @@ body.has-bg .screen {
   font-size: 15px;
 }
 
-/* A row is a real button now, so that a keyboard and a screen reader can work
-   it; everything a button brings with it has to come off again. */
-.setting {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin: 0;
-  padding: 6px 2px;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  color: inherit;
-  font: inherit;
-  font-size: 13.5px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.setting:last-child {
-  border-bottom: none;
-}
-
-/* A row whose control is a group of buttons rather than a switch: the label
-   sits above it, and the row itself is not the click target. */
-.setting.stacked {
-  display: block;
-  cursor: default;
-}
-
-.setting.stacked .tabs {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.setting.stacked .tabs .btn {
-  flex: 1 1 0;
-  font-size: 13px;
-  padding: 7px 4px;
-}
-
-/* The fill, the border and the weight mark the chosen button; the text
-   stays the ordinary colour. Accent on the lit fill was a pale blue on a
-   deep blue in high contrast, 2.2 to 1 and unreadable, and it was the
-   palest text on the screen in the other two themes. */
-.setting.stacked .tabs .btn.on {
-  border-color: var(--accent);
-  color: var(--text);
-  font-weight: 700;
-}
-
 /* The three guides, above the first heading in Help. */
-.help-guides {
-  display: flex;
-  gap: 6px;
-  margin: 0 0 4px;
-}
-
 .help-guides .btn {
   flex: 1 1 0;
   font-size: 13px;
   padding: 7px 4px;
 }
 
-.setting .label {
-  flex: 1 1 auto;
-}
-
-.setting .label small {
-  display: block;
-  color: var(--dim);
-  font-size: 11px;
-  line-height: 1.3;
-  margin-top: 1px;
-}
-
-/* A switch in the print language: a square track framed in ink, a square
-   knob that slides across, the whole thing inked in when it is on. */
-.switch {
-  flex: 0 0 auto;
-  width: 44px;
-  height: 24px;
-  border-radius: 2px;
-  background: var(--panel);
-  border: 2px solid var(--line-strong);
-  position: relative;
-  transition: background 0.15s;
-}
-
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 14px;
-  height: 14px;
-  border-radius: 1px;
-  background: var(--line-strong);
-  transition: transform 0.15s, background 0.15s;
-}
-
-.switch.on {
-  background: var(--line-strong);
-}
-
-.switch.on::after {
-  transform: translateX(20px);
-  background: var(--panel);
-}
-
 /* ---------- picker and stats ---------- */
 
-.picker {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
-  gap: 5px;
-  max-height: 46vh;
-  overflow-y: auto;
-}
-
-/* Jump straight to a number, for pools too big to browse. */
-.picker-jump {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: var(--dim);
-}
-
-.picker-jump input[type='number'] {
-  flex: 0 0 74px;
-  width: 74px;
-  padding: 6px;
-  font-size: 15px;
-  text-align: center;
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-}
-
-.picker-jump .btn {
-  flex: 0 0 auto;
-  padding: 7px 14px;
-}
-
-/* One range of numbers at a time; ranges with nothing left are disabled. */
-.picker-ranges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.picker-ranges .btn {
-  flex: 0 0 auto;
-  padding: 5px 8px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.picker-ranges .btn.on {
-  background: var(--accent-dim);
-  border-color: var(--accent);
-}
-
-.picker button {
-  padding: 9px 2px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
 .statrow {
-  display: grid;
-  grid-template-columns: 1fr auto auto auto;
-  gap: 8px;
   padding: 8px;
-  font-size: 13px;
-  border-radius: 2px;
-  align-items: center;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  /* Buttons, so every row can be reached with Tab and pressed with Enter. */
-  width: 100%;
-  border: 0;
-  color: var(--text);
-  font-family: inherit;
-  text-align: left;
 }
 
 .statrow.locked {
@@ -2250,55 +1835,16 @@ body.has-bg .screen {
   background: rgba(120, 210, 140, 0.16);
 }
 
-/* Unfinished games: the row picks the game up, the bin throws it away. */
-.unfinished-row {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 5px;
-}
-
-.unfinished-row .statrow.open {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin-bottom: 0;
-}
-
-.rowx {
-  flex: 0 0 38px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 2px;
-  /* Red: it throws a game away, and it sits a thumb's width from the row that
-     opens one. Colour and shape both have to say so. */
-  color: var(--error);
-  font-size: 14px;
-  cursor: pointer;
-  touch-action: manipulation;
-  display: grid;
-  place-items: center;
-}
-
-.rowx svg {
-  display: block;
-}
-
-.rowx:active {
-  background: var(--error);
-  color: #fff;
-}
-
 .statrow.open {
-  width: 100%;
   /* The belt is the one that gives way, which is how fit-rows.ts sees it is
      too long. */
   grid-template-columns: 1fr minmax(0, auto) auto auto;
-  white-space: nowrap;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  color: var(--text);
-  text-align: left;
-  margin-bottom: 5px;
-  font-size: 13px;
+  gap: 8px;
+  line-height: normal;
+}
+
+.statrow .what {
+  grid-area: auto;
 }
 
 /* Heading over the second half of the Stats screen. */
@@ -2311,54 +1857,9 @@ body.has-bg .screen {
   text-transform: uppercase;
 }
 
-.statrow.open:active {
-  background: var(--accent-dim);
-}
-
-.statrow .when {
-  color: var(--dim);
-  font-size: 11.5px;
-}
-
-/* How long since it was last played — the column these lists are read by. */
-.statrow .when.since {
-  color: var(--text);
-  font-weight: 700;
-}
-
-.tabs {
-  display: flex;
-  gap: 5px;
-  margin-bottom: 8px;
-}
-
-.tabs button {
-  flex: 1 1 auto;
-  padding: 8px 2px;
-  font-size: 14px;
-}
-
-.tabs button.on {
-  background: var(--accent-dim);
-  border-color: var(--accent);
-}
-
-.summary {
-  color: var(--dim);
-  font-size: 12.5px;
-  margin: 0 0 8px;
-}
-
 /* As far from the line above it as everything else on Stats. */
 .screen .unfinished-picker {
   margin-top: 16px;
-}
-
-/* In its panel it scrolls by itself, so that the button underneath stays. */
-.panel .unfinished-picker {
-  max-height: min(52dvh, 420px);
-  overflow-y: auto;
-  padding-right: 2px;
 }
 
 .panel .statrow.open {
@@ -2407,71 +1908,6 @@ body.has-bg .screen {
 
   .two-lines .statrow.open .when {
     font-size: 11px;
-  }
-}
-
-/*
- * Sits on the bottom edge rather than centred, so the grid above it stays in
- * view and the buttons stay in reach.
- *
- * The calculator needs it because its footer buttons stay solid whatever the
- * transparency slider says — over the grid they would be in the way, whereas
- * down here they cover the keypad, which is not in use anyway — and because an
- * anchored bottom keeps them still while the list above them changes. The win
- * panel needs it because the first thing you want at the end of a puzzle is to
- * look at the puzzle.
- */
-.overlay.bottom-sheet {
-  align-items: end;
-  /* Never right against the bottom edge. The page is laid out under the system
-     bars (viewport-fit=cover), and a phone keeps the last strip of the screen
-     for its own back/home gesture — a button sitting in it can have a tap taken
-     away before the page ever sees it. The safe-area inset covers that where it
-     is reported, and 20px stands in where it comes back as zero. */
-  padding: 8px 16px max(20px, calc(8px + env(safe-area-inset-bottom, 0px)));
-}
-
-/*
- * A hint is read against the board, so the board is not dimmed. The panel's
- * place, width and height come from keep-clear.ts, which holds it off the cells
- * it names; the padding here is the edge of the window it leaves free, with the
- * same foot as the sheet above.
- */
-.overlay.hint-sheet {
-  background: transparent;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px
-    max(20px, calc(8px + env(safe-area-inset-bottom, 0px)));
-}
-
-.overlay.hint-sheet .panel {
-  position: absolute;
-  max-width: none;
-}
-
-/* The edge at the foot is kept by the sheet already. */
-.hint .panel-footer {
-  padding-bottom: 14px;
-}
-
-/* A small phone, upright or sideways: the same words in a lower box. */
-@media (max-width: 380px), (orientation: landscape) and (max-height: 560px) {
-  .overlay.hint-sheet {
-    padding-inline: 8px;
-  }
-
-  .panel.hint {
-    padding: 10px;
-  }
-
-  .hint h2 {
-    margin-bottom: 6px;
-    font-size: 18px;
-  }
-
-  .hint .panel-footer {
-    bottom: -10px;
-    margin: 8px -10px -10px;
-    padding: 8px 10px 10px;
   }
 }
 
@@ -2539,22 +1975,6 @@ body.has-bg .screen {
   color: var(--accent);
   margin: 6px 0;
   font-variant-numeric: tabular-nums;
-}
-
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
-  background: var(--panel);
-  border: 1px solid var(--accent);
-  color: var(--text);
-  padding: 9px 16px;
-  border-radius: 2px;
-  font-size: 13px;
-  z-index: 70;
-  box-shadow: 4px 4px 0 var(--shadow);
-  pointer-events: none;
 }
 
 /* First-game quick start. Kept here with shared overlays; responsive layout
@@ -2626,8 +2046,7 @@ body.has-bg .screen {
 /* On the second panel colour, where the accent itself comes to 4.1 by day. */
 .guide-technique b { color: var(--accent-text); font-size: 14px; }
 .guide-technique p { margin: 3px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--text); }
-.guide-progress { margin: 8px 0; text-align: center; color: var(--dim); font-size: 11.5px; }
-.guide-title { margin: 6px 0; font-size: 19px; color: var(--accent); }
+.guide-progress { margin: 8px 0; text-align: center; }
 /* Preview boards borrowed from the picker, sized like the example boards. */
 .guide .board-preview { width: min(100%, 250px, 44dvh); height: auto; aspect-ratio: 1; }
 
@@ -2762,13 +2181,20 @@ body.has-bg .screen {
   }
 
   .key,
-  .btn {
+  .key.clear {
     padding: 2px 4px;
+  }
+
+  .key {
     font-size: 17px;
   }
 
-  .key.clear {
-    padding: 2px 4px;
+  /* In the kit's layer, so that the buttons in its tabs and lists keep their own. */
+  @layer kit {
+    .btn {
+      padding: 2px 4px;
+      font-size: 17px;
+    }
   }
 
   .controls .actions .btn {
@@ -2783,19 +2209,4 @@ body.has-bg .screen {
   .pause-btn {
     flex: 0 0 40px;
   }
-}
-
-
-/* The Game | Display switch at the top of Settings. A shade more present than
-   the pickers inside the rows: it is navigation, not a value. */
-.section-tabs .tabs {
-  margin-bottom: 10px;
-}
-
-.section-tabs .tabs .btn {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 12px;
-  padding: 8px 4px;
 }
