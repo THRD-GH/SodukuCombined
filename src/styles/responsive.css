@@ -364,12 +364,57 @@
 }
 
 /*
+ * The home screen in one column, in a window that is only just high enough for
+ * it with a game parked. The link to the other games took 40px, and these gaps
+ * give them back, so that a page that fitted still does: a phone 360 wide and
+ * 740 high, or a laptop at 720. With a picture behind it the hero is a tile of
+ * its own with little to spare, and there its last line goes.
+ */
+@media (max-width: 560px) and (max-height: 809.98px) and (max-aspect-ratio: 11 / 10),
+  (min-width: 560.02px) and (min-height: 712.98px) and (max-height: 759.98px) {
+  .screen.menu {
+    padding-bottom: 8px;
+  }
+
+  .screen.menu > .hero {
+    padding-block: 2px 0;
+  }
+
+  .screen.menu .kicker {
+    margin-top: 0;
+  }
+
+  /* The words of the link stand in the middle of 40px, so it looks no closer. */
+  .main-footer {
+    margin-top: -8px;
+  }
+}
+
+@media (max-width: 560px) and (max-height: 809.98px) and (max-aspect-ratio: 11 / 10) {
+  body.has-bg .screen.menu {
+    padding-bottom: 6px;
+  }
+
+  body.has-bg .screen.menu > .hero {
+    padding-block: 4px 10px;
+  }
+
+  body.has-bg .hero > :last-child {
+    display: none;
+  }
+
+  body.has-bg .main-footer {
+    margin-top: 0;
+  }
+}
+
+/*
  * The home screen in a short window: on a phone held landscape a 375px-tall
  * window shows a hero and half a picker of the portrait column, and on a
  * laptop at 600px the Resume button falls below the edge. Two-up instead —
- * the picker left, the difficulty row right, the title bar across the top and
- * Resume across the bottom — with the hero and the build stamp dropped: the
- * bar already says what this is.
+ * the picker left, the difficulty row right with the foot of the page under it,
+ * the title bar across the top and Resume across the bottom — with the hero
+ * dropped: the bar already says what this is.
  *
  * Lower than the play screen's own limit, and for the same reason: the one
  * column needs 674px with a game parked, a little more with a background
@@ -397,13 +442,13 @@
     padding: 3px 8px;
   }
 
-  .screen.menu > .hero,
-  .screen.menu > .build-stamp {
+  .screen.menu > .hero {
     display: none;
   }
 
   .screen.menu > .picker-row {
     grid-column: 1;
+    grid-row: span 2;
     padding: 8px;
     gap: 8px;
   }
@@ -444,8 +489,40 @@
     padding: 9px 8px;
   }
 
+  .screen.menu > .main-footer {
+    grid-column: 2;
+  }
+
   .screen.menu > .actions {
     grid-column: 1 / -1;
+    order: 1;
+  }
+}
+
+/* The lowest phones on their side have 320px, and the gaps make up for it. */
+@media (max-height: 344.98px) and (min-aspect-ratio: 11 / 10) {
+  .screen.menu {
+    padding-bottom: 4px;
+    row-gap: 5px;
+  }
+
+  .screen.menu > .level-row {
+    padding-block: 4px;
+  }
+
+  .main-footer {
+    margin-top: -4px;
+  }
+
+  /* A tile with a picture behind it, so there the gap has to be seen. */
+  body.has-bg .screen.menu > .level-row {
+    padding-block: 2px;
+  }
+
+  body.has-bg .main-footer {
+    gap: 0;
+    margin-top: 0;
+    padding-bottom: 5px;
   }
 }
 
@@ -463,16 +540,11 @@
   }
 
   /*
-   * The hero and the build stamp stay: they go on a phone because a 375px
-   * window has nothing to spare, and here there is room for the page to look
-   * like itself. The hero sits across the top, above the two columns.
+   * The hero stays: it goes on a phone because a 375px window has nothing to
+   * spare, and here there is room for the page to look like itself. It sits
+   * across the top, above the two columns.
    */
   .screen.menu > .hero {
-    display: block;
-    grid-column: 1 / -1;
-  }
-
-  .screen.menu > .build-stamp {
     display: block;
     grid-column: 1 / -1;
   }

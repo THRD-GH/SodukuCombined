@@ -4,7 +4,8 @@ import { NO_VARIANTS, VARIANT_NAMES, formatPuzzleId, variantLabel } from '../cor
 import { boardPreview } from './preview.ts';
 import { buildLevelDial } from './dial.ts';
 import { allSaves, levelStats, loadSaveFor, saveSettings, unplayedNumbers } from '../game/storage.ts';
-import { buildStamp, clear, el, formatTime } from '../kit/dom.ts';
+import { clear, el, formatTime } from '../kit/dom.ts';
+import { footer } from '../kit/footer.ts';
 import { helpIcon, settingsIcon, statsIcon } from '../kit/icons.ts';
 import { numberPicker } from '../kit/number-picker.ts';
 import { openOverlay } from '../kit/panels.ts';
@@ -272,7 +273,7 @@ export function buildMenu(ctx: AppContext): HTMLElement {
   refreshResume();
   screen.append(resumeActions);
 
-  screen.append(el('p', { class: 'build-stamp' }, buildStamp()));
+  screen.append(footer());
   return screen;
 }
 
