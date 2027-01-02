@@ -412,8 +412,8 @@
  * The home screen in a short window: on a phone held landscape a 375px-tall
  * window shows a hero and half a picker of the portrait column, and on a
  * laptop at 600px the Resume button falls below the edge. Two-up instead —
- * the picker left, the difficulty row right with the foot of the page under it,
- * the title bar across the top and Resume across the bottom — with the hero
+ * the picker left, the difficulty row right with Resume under it, the title bar
+ * across the top and the foot of the page across the bottom — with the hero
  * dropped: the bar already says what this is.
  *
  * Lower than the play screen's own limit, and for the same reason: the one
@@ -449,6 +449,8 @@
   .screen.menu > .picker-row {
     grid-column: 1;
     grid-row: span 2;
+    /* As far down as Resume beside it, or the other way round. */
+    align-self: stretch;
     padding: 8px;
     gap: 8px;
   }
@@ -489,46 +491,55 @@
     padding: 9px 8px;
   }
 
-  .screen.menu > .main-footer {
-    grid-column: 2;
-  }
-
   .screen.menu > .actions {
-    grid-column: 1 / -1;
-    order: 1;
-  }
-}
-
-/*
- * With the height for it, the foot of the page is under Resume, across both
- * columns. It is not there on most phones on their side, nor from 560px, where
- * the hero comes back, up to 595px.
- */
-@media (min-height: 400px) and (max-height: 560px) and (min-aspect-ratio: 11 / 10),
-  (min-height: 595px) and (max-height: 712.98px) and (min-aspect-ratio: 11 / 10) {
-  .screen.menu > .picker-row {
-    grid-row: auto;
+    grid-column: 2;
+    align-self: end;
   }
 
   .screen.menu > .main-footer {
     grid-column: 1 / -1;
-    order: 1;
   }
 }
 
-/* With a game and a picture behind the page there are 2px too few at 561, and
-   6 at 595. */
-@media (min-height: 560.02px) and (max-height: 609.98px) and (min-aspect-ratio: 11 / 10) {
+/* In half a narrow window Resume and Finished board are beside each other only
+   with their letters closer together, and in the narrowest a size smaller. */
+@media (max-width: 729.98px) and (max-height: 712.98px) and (min-aspect-ratio: 11 / 10) {
+  .screen.menu > .actions.pair > .btn.wide {
+    padding-inline: 4px;
+    letter-spacing: 0;
+  }
+}
+
+@media (max-width: 599.98px) and (max-height: 712.98px) and (min-aspect-ratio: 11 / 10) {
+  .screen.menu > .actions.pair > .btn.wide {
+    font-size: 12px;
+  }
+}
+
+/* With a game and a picture behind the page there are 2px too few at 561. */
+@media (min-height: 560.02px) and (max-height: 579.98px) and (min-aspect-ratio: 11 / 10) {
   .main-footer {
     margin-top: -8px;
   }
 }
 
-/* The lowest phones on their side have 320px, and the gaps make up for it. */
-@media (max-height: 344.98px) and (min-aspect-ratio: 11 / 10) {
+/*
+ * The lowest phones on their side have 320px. There the foot of the page is in
+ * the right column too, under Resume, and the gaps make up for the rest.
+ */
+@media (max-height: 349.98px) and (min-aspect-ratio: 11 / 10) {
   .screen.menu {
     padding-bottom: 4px;
     row-gap: 5px;
+  }
+
+  .screen.menu > .picker-row {
+    grid-row: span 3;
+    align-self: start;
+  }
+
+  .screen.menu > .main-footer {
+    grid-column: 2;
   }
 
   .screen.menu > .level-row {
